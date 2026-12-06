@@ -1,9 +1,11 @@
 
+"use strict";
+
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const USER = process.env.APP_USERNAME;
 const PASS = process.env.APP_PASSWORD;
 
@@ -12,11 +14,30 @@ if (!USER || !PASS) {
   process.exit(1);
 }
 
-const types = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8"
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  console.error("Invalid PORT.");
+  process.exit(1);
+}
+
+const ROOT = __dirname;
+
+const FILES = {
+  "/": {
+    file: "index.html",
+    type: "text/html; charset=utf-8"
+  },
+  "/index.html": {
+    file: "index.html",
+    type: "text/html; charset=utf-8"
+  },
+  "/style.css": {
+    file: "style.css",
+    type: "text/css; charset=utf-8"
+  },
+  "/app.js": {
+    file: "app.js",
+    type: "application/javascript; charset=utf-8"
+  }
 };
 
 const NEWS_FEEDS = [
@@ -36,6 +57,18 @@ const NEWS_FEEDS = [
 
 const translationCache = new Map();
 
+let newsCache = {
+  data: [],
+  updatedAt: null,
+  sourcesAvailable: 0
+};
+
+let newsRefreshPromise = null;
+
+const NEWS_CACHE_MS = 60000;
+const MAX_NEWS_ITEMS = 40;
+const MAX_TRANSLATIONS = 1000;
+
 function decodeXML(value) {
   return String(value || "")
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
@@ -44,12 +77,18 @@ function decodeXML(value) {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) =>
-      String.fromCodePoint(Number(n))
-    )
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) =>
-      String.fromCodePoint(parseInt(n, 16))
-    );
+    .replace(/&#(\d+);/g, (_, n) => {
+      const code = Number(n);
+      return code >= 0 && code <= 1114111
+        ? String.fromCodePoint(code)
+        : "";
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => {
+      const code = parseInt(n, 16);
+      return code >= 0 && code <= 1114111
+        ? String.fromCodePoint(code)
+        : "";
+    });
 }
 
 function cleanText(value) {
@@ -76,12 +115,14 @@ function parseFeed(xml, source) {
 
   return items.map(item => {
     const title = cleanText(getTag(item, "title"));
+
     const description = cleanText(
       getTag(item, "description") ||
       getTag(item, "encoded")
     );
 
     const rawLink = cleanText(getTag(item, "link"));
+
     const rawDate =
       getTag(item, "pubDate") ||
       getTag(item, "date");
@@ -90,7 +131,13 @@ function parseFeed(xml, source) {
 
     try {
       const parsed = new URL(rawLink);
-      if (parsed.protocol === "https:") {
+
+      if (
+        parsed.protocol === "https:" &&
+        parsed.hostname &&
+        !parsed.username &&
+        !parsed.password
+      ) {
         url = parsed.href;
       }
     } catch {}
@@ -100,7 +147,7 @@ function parseFeed(xml, source) {
     if (!title || !url) return null;
 
     return {
-      title,
+      title: title.slice(0, 350),
       description: description.slice(0, 400),
       source,
       url,
@@ -126,14 +173,17 @@ async function getNewsFeed(feed) {
 
   const xml = await response.text();
 
-  if (!xml.includes("<rss") && !xml.includes("<feed")) {
+  if (
+    !xml.includes("<rss") &&
+    !xml.includes("<feed")
+  ) {
     throw new Error(feed.name + " invalid RSS");
   }
 
   return parseFeed(xml, feed.name);
 }
 
-async function loadNews() {
+async function refreshNews() {
   const results = await Promise.allSettled(
     NEWS_FEEDS.map(getNewsFeed)
   );
@@ -146,7 +196,7 @@ async function loadNews() {
     } else {
       console.error(
         NEWS_FEEDS[index].name,
-        result.reason.message
+        result.reason?.message || "Feed unavailable"
       );
     }
   });
@@ -155,20 +205,57 @@ async function loadNews() {
 
   news.forEach(item => {
     const key = item.url || item.title;
-    if (!unique.has(key)) unique.set(key, item);
+    if (!unique.has(key)) {
+      unique.set(key, item);
+    }
   });
 
+  const data = [...unique.values()]
+    .sort((a, b) => b.published_on - a.published_on)
+    .slice(0, MAX_NEWS_ITEMS);
+
+  const successfulFeeds = results.filter(
+    result => result.status === "fulfilled"
+  ).length;
+
+  if (successfulFeeds > 0) {
+    newsCache = {
+      data,
+      updatedAt: new Date().toISOString(),
+      sourcesAvailable: successfulFeeds
+    };
+  }
+
   return {
-    data: [...unique.values()]
-      .sort((a, b) => b.published_on - a.published_on)
-      .slice(0, 40),
-    successfulFeeds: results.filter(
-      x => x.status === "fulfilled"
-    ).length
+    ...newsCache,
+    successfulFeeds
   };
 }
 
-/* نظام الترجمة */
+async function loadNews() {
+  if (
+    newsCache.updatedAt &&
+    Date.now() - Date.parse(newsCache.updatedAt) < NEWS_CACHE_MS
+  ) {
+    return newsCache;
+  }
+
+  if (newsRefreshPromise) {
+    return newsRefreshPromise;
+  }
+
+  newsRefreshPromise = refreshNews();
+
+  try {
+    return await newsRefreshPromise;
+  } finally {
+    newsRefreshPromise = null;
+  }
+}
+
+/* =========================================
+   TRANSLATION
+========================================= */
 
 function decodeTranslation(value) {
   return String(value || "")
@@ -186,7 +273,7 @@ async function translateText(text, from, to) {
   if (!original || from === to) return original;
 
   if (original.length > 450) {
-    return original;
+    throw new Error("Text too long");
   }
 
   const cacheKey = from + ":" + to + ":" + original;
@@ -230,7 +317,7 @@ async function translateText(text, from, to) {
 
   const finalText = decodeTranslation(translated);
 
-  if (translationCache.size > 1000) {
+  if (translationCache.size >= MAX_TRANSLATIONS) {
     const firstKey = translationCache.keys().next().value;
     translationCache.delete(firstKey);
   }
@@ -255,17 +342,24 @@ async function translateTexts(texts, from, to) {
   return output;
 }
 
+/* =========================================
+   REQUEST HELPERS
+========================================= */
+
 function readRequestBody(req, maxBytes = 25000) {
   return new Promise((resolve, reject) => {
     let body = "";
     let size = 0;
+    let settled = false;
 
     req.on("data", chunk => {
+      if (settled) return;
+
       size += chunk.length;
 
       if (size > maxBytes) {
+        settled = true;
         reject(new Error("Request too large"));
-        req.destroy();
         return;
       }
 
@@ -273,6 +367,8 @@ function readRequestBody(req, maxBytes = 25000) {
     });
 
     req.on("end", () => {
+      if (settled) return;
+
       try {
         resolve(JSON.parse(body || "{}"));
       } catch {
@@ -280,11 +376,15 @@ function readRequestBody(req, maxBytes = 25000) {
       }
     });
 
-    req.on("error", reject);
+    req.on("error", error => {
+      if (!settled) reject(error);
+    });
   });
 }
 
 function sendJSON(res, status, data) {
+  if (res.destroyed || res.writableEnded) return;
+
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
@@ -294,140 +394,222 @@ function sendJSON(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-const server = http.createServer(async (req, res) => {
+function authenticate(req) {
   const auth = req.headers.authorization || "";
-  const encoded = auth.startsWith("Basic ") ? auth.slice(6) : "";
 
-  let decoded = "";
+  if (!auth.startsWith("Basic ")) return false;
 
   try {
-    decoded = Buffer.from(encoded, "base64").toString("utf8");
-  } catch {}
+    const encoded = auth.slice(6);
+    const decoded = Buffer.from(encoded, "base64").toString("utf8");
 
-  if (decoded !== `${USER}:${PASS}`) {
-    res.writeHead(401, {
-      "WWW-Authenticate": 'Basic realm="NEXORA Private", charset="UTF-8"',
-      "Cache-Control": "no-store"
+    const separator = decoded.indexOf(":");
+
+    if (separator < 0) return false;
+
+    const username = decoded.slice(0, separator);
+    const password = decoded.slice(separator + 1);
+
+    return username === USER && password === PASS;
+  } catch {
+    return false;
+  }
+}
+
+function sendUnauthorized(res) {
+  res.writeHead(401, {
+    "WWW-Authenticate": 'Basic realm="NEXORA Private", charset="UTF-8"',
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+  });
+
+  res.end("Authentication required");
+}
+
+/* =========================================
+   API ROUTES
+========================================= */
+
+async function handleNews(res) {
+  try {
+    const result = await loadNews();
+
+    if (!result.sourcesAvailable) {
+      throw new Error("All news sources unavailable");
+    }
+
+    return sendJSON(res, 200, {
+      success: true,
+      source: "NEXORA Public RSS",
+      sourcesAvailable: result.sourcesAvailable,
+      updatedAt: result.updatedAt,
+      data: result.data
     });
-    return res.end("Authentication required");
+  } catch (error) {
+    console.error("NEXORA news error:", error.message);
+
+    return sendJSON(res, 502, {
+      success: false,
+      message: "News sources temporarily unavailable",
+      data: newsCache.data
+    });
+  }
+}
+
+async function handleTranslation(req, res) {
+  try {
+    const body = await readRequestBody(req);
+
+    const texts = body.texts;
+    const from = body.from;
+    const to = body.to;
+
+    if (
+      !Array.isArray(texts) ||
+      texts.length > 20 ||
+      !["en", "ar"].includes(from) ||
+      !["en", "ar"].includes(to) ||
+      texts.some(
+        value =>
+          typeof value !== "string" ||
+          value.length > 450
+      )
+    ) {
+      return sendJSON(res, 400, {
+        success: false,
+        message: "Invalid translation request"
+      });
+    }
+
+    const translated = await translateTexts(texts, from, to);
+
+    return sendJSON(res, 200, {
+      success: true,
+      from,
+      to,
+      data: translated
+    });
+  } catch (error) {
+    console.error("NEXORA translation error:", error.message);
+
+    return sendJSON(res, 502, {
+      success: false,
+      message: "Translation service temporarily unavailable"
+    });
+  }
+}
+
+/* =========================================
+   SERVER
+========================================= */
+
+const server = http.createServer(async (req, res) => {
+  if (!authenticate(req)) {
+    return sendUnauthorized(res);
   }
 
-  let pathname = "/";
+  let pathname;
 
   try {
-    pathname = decodeURIComponent(
-      new URL(req.url, "http://localhost").pathname
-    );
-  } catch {}
-
-  /* الأخبار */
-
-  if (pathname === "/api/news" && req.method === "GET") {
-    try {
-      const result = await loadNews();
-
-      if (!result.successfulFeeds) {
-        throw new Error("All news sources unavailable");
-      }
-
-      return sendJSON(res, 200, {
-        success: true,
-        source: "NEXORA Public RSS",
-        sourcesAvailable: result.successfulFeeds,
-        updatedAt: new Date().toISOString(),
-        data: result.data
-      });
-
-    } catch (error) {
-      console.error("NEXORA news error:", error);
-
-      return sendJSON(res, 502, {
-        success: false,
-        message: "News sources temporarily unavailable"
-      });
-    }
+    pathname = new URL(
+      req.url,
+      "http://localhost"
+    ).pathname;
+  } catch {
+    return sendJSON(res, 400, {
+      success: false,
+      message: "Invalid URL"
+    });
   }
 
-  /* الترجمة */
-
-  if (pathname === "/api/translate" && req.method === "POST") {
-    try {
-      const body = await readRequestBody(req);
-
-      const texts = body.texts;
-      const from = body.from;
-      const to = body.to;
-
-      if (
-        !Array.isArray(texts) ||
-        texts.length > 20 ||
-        !["en", "ar"].includes(from) ||
-        !["en", "ar"].includes(to) ||
-        texts.some(x => typeof x !== "string" || x.length > 450)
-      ) {
-        return sendJSON(res, 400, {
-          success: false,
-          message: "Invalid translation request"
-        });
-      }
-
-      const translated = await translateTexts(texts, from, to);
-
-      return sendJSON(res, 200, {
-        success: true,
-        from,
-        to,
-        data: translated
-      });
-
-    } catch (error) {
-      console.error("NEXORA translation error:", error);
-
-      return sendJSON(res, 502, {
+  if (pathname === "/api/news") {
+    if (req.method !== "GET") {
+      return sendJSON(res, 405, {
         success: false,
-        message: "Translation service temporarily unavailable"
+        message: "Method not allowed"
       });
     }
+
+    return handleNews(res);
   }
 
-  if (pathname === "/") pathname = "/index.html";
+  if (pathname === "/api/translate") {
+    if (req.method !== "POST") {
+      return sendJSON(res, 405, {
+        success: false,
+        message: "Method not allowed"
+      });
+    }
 
-  const filename = path.basename(pathname);
+    return handleTranslation(req, res);
+  }
 
-  const allowed = new Set([
-    "index.html",
-    "style.css",
-    "app.js"
-  ]);
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    return sendJSON(res, 405, {
+      success: false,
+      message: "Method not allowed"
+    });
+  }
 
-  if (!allowed.has(filename)) {
+  const file = FILES[pathname];
+
+  if (!file) {
     res.writeHead(404, {
-      "Cache-Control": "no-store"
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff"
     });
+
     return res.end("Not found");
   }
 
-  const full = path.join(__dirname, filename);
+  const fullPath = path.join(ROOT, file.file);
 
-  fs.readFile(full, (err, data) => {
-    if (err) {
-      res.writeHead(404);
+  fs.readFile(fullPath, (error, data) => {
+    if (error) {
+      console.error("NEXORA file error:", error.message);
+
+      res.writeHead(404, {
+        "Cache-Control": "no-store"
+      });
+
       return res.end("Not found");
     }
 
     res.writeHead(200, {
-      "Content-Type": types[path.extname(full)] ||
-        "application/octet-stream",
+      "Content-Type": file.type,
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
       "X-Frame-Options": "DENY",
-      "Referrer-Policy": "no-referrer"
+      "Referrer-Policy": "no-referrer",
+      "Content-Security-Policy":
+        "default-src 'self' https: data:; " +
+        "script-src 'self' https://unpkg.com; " +
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+        "font-src 'self' https://fonts.gstatic.com data:; " +
+        "img-src 'self' https: data:; " +
+        "connect-src 'self' https://api.bybit.com https://api.mymemory.translated.net; " +
+        "object-src 'none'; " +
+        "base-uri 'self'; " +
+        "frame-ancestors 'none'"
     });
+
+    if (req.method === "HEAD") {
+      return res.end();
+    }
 
     res.end(data);
   });
 });
 
+server.requestTimeout = 20000;
+server.headersTimeout = 25000;
+server.keepAliveTimeout = 5000;
+
 server.listen(PORT, "0.0.0.0", () => {
-  console.log("NEXORA server running on port " + PORT);
+  console.log("NEXORA Technologies server running on port " + PORT);
+});
+
+server.on("error", error => {
+  console.error("NEXORA server error:", error);
+  process.exit(1);
 });
