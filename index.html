@@ -6,327 +6,17 @@
 
 <head>
 
-<meta charset="utf-8">
+  <meta charset="utf-8">
 
-<meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
 
-<meta name="theme-color" content="#070b16">
+  <meta name="theme-color" content="#08111f">
 
-<title>NEXORA Technologies | Global Intelligence</title>
+  <meta name="description" content="NEXORA Global Market Intelligence">
 
-<link rel="stylesheet" href="style.css">
+  <title>NEXORA Intelligence</title>
 
-<style>
-
-:root{
-
-  --bg:#070b16;
-
-  --panel:#101a2d;
-
-  --panel2:#14223a;
-
-  --line:rgba(148,163,184,.16);
-
-  --text:#edf4ff;
-
-  --muted:#8da1bd;
-
-  --cyan:#55e6df;
-
-  --blue:#3989ff;
-
-  --green:#29d69a;
-
-  --red:#ff657c;
-
-}
-
-*{box-sizing:border-box}
-
-html{scroll-behavior:smooth;scroll-padding-top:100px}
-
-body{
-
-  margin:0;background:var(--bg);color:var(--text);
-
-  font-family:Arial,Tahoma,sans-serif;
-
-}
-
-header{
-
-  position:sticky;top:0;z-index:100;
-
-  display:flex;align-items:center;justify-content:space-between;
-
-  gap:15px;padding:15px 5%;
-
-  background:rgba(7,11,22,.96);
-
-  border-bottom:1px solid var(--line);
-
-  backdrop-filter:blur(16px);
-
-}
-
-.brand{display:flex;align-items:center;gap:12px}
-
-.mark{
-
-  width:43px;height:43px;border-radius:13px;
-
-  display:grid;place-items:center;
-
-  background:linear-gradient(135deg,#55e6df,#3989ff);
-
-  color:#07121c;font-size:26px;font-weight:900;
-
-}
-
-.brand b{display:block;font-size:20px;letter-spacing:2px}
-
-.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:3px}
-
-.pill{
-
-  border:1px solid rgba(85,230,223,.35);
-
-  color:var(--cyan);padding:9px 13px;border-radius:30px;
-
-  font-size:11px;white-space:nowrap;
-
-}
-
-nav{
-
-  display:flex;gap:8px;padding:12px 5%;
-
-  overflow-x:auto;white-space:nowrap;
-
-  background:#0b1221;border-bottom:1px solid var(--line);
-
-  position:sticky;top:73px;z-index:90;
-
-}
-
-nav a{
-
-  text-decoration:none;color:#c4d3e9;
-
-  padding:10px 15px;border-radius:9px;
-
-  font-size:13px;background:#121e32;
-
-  border:1px solid var(--line);
-
-}
-
-nav a:hover{background:#17324a;color:var(--cyan)}
-
-main{max-width:1600px;margin:auto;padding:25px 5%}
-
-.hero{
-
-  padding:45px 30px;border-radius:25px;
-
-  background:radial-gradient(circle at 15% 20%,#153c59,transparent 40%),
-
-  linear-gradient(135deg,#14223a,#0d1527);
-
-  border:1px solid var(--line);
-
-}
-
-.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:2px}
-
-h1{font-size:clamp(29px,5vw,48px);margin:12px 0}
-
-h2{font-size:23px;margin:0 0 10px}
-
-p{color:var(--muted);line-height:1.8}
-
-.hero p{max-width:750px}
-
-.actions{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
-
-button{
-
-  cursor:pointer;border:1px solid var(--line);
-
-  background:#182943;color:var(--text);
-
-  padding:11px 16px;border-radius:9px;
-
-}
-
-button:hover{border-color:var(--cyan)}
-
-#refresh,.primary{
-
-  background:var(--cyan);color:#07121c;font-weight:bold;
-
-}
-
-section.content-section{margin-top:32px}
-
-.section-head{
-
-  display:flex;align-items:center;justify-content:space-between;
-
-  gap:15px;flex-wrap:wrap;margin-bottom:18px;
-
-}
-
-.section-head p{margin:5px 0}
-
-.cards{
-
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
-
-  gap:14px;
-
-}
-
-.coin,.market-card,.panel,.chart-panel,.news-card,.analysis-card{
-
-  background:linear-gradient(145deg,#14223a,#0e1729);
-
-  border:1px solid var(--line);border-radius:17px;padding:19px;
-
-}
-
-.coin strong,.metric{color:var(--cyan)}
-
-.coin p{margin:9px 0}
-
-.market-tabs,.chart-controls{
-
-  display:flex;flex-wrap:wrap;gap:8px;margin:17px 0;
-
-}
-
-.market-tabs button.active,.chart-controls button.active{
-
-  background:var(--cyan);color:#07121c;
-
-}
-
-.market-note,.chart-status{font-size:12px;color:var(--muted)}
-
-.chart-panel{margin-top:30px;overflow:hidden}
-
-.chart-toolbar{
-
-  display:flex;flex-wrap:wrap;justify-content:space-between;
-
-  align-items:center;gap:12px;margin:15px 0;
-
-}
-
-.chart-controls select,.chart-controls button{
-
-  border:1px solid var(--line);border-radius:9px;
-
-  padding:10px 13px;background:#10182a;color:#eaf2ff;
-
-}
-
-.chart-controls button.active{background:var(--cyan);color:#07121c}
-
-.chart-price{color:var(--cyan);font-size:23px;font-weight:bold}
-
-#nexoraChart{width:100%;height:430px;direction:ltr}
-
-.table-wrap{overflow-x:auto}
-
-table{width:100%;border-collapse:collapse;min-width:550px}
-
-th,td{text-align:right;padding:14px;border-bottom:1px solid var(--line)}
-
-th{color:var(--cyan)}
-
-.ok{color:var(--green)}
-
-.status-pending{color:#f6c76b}
-
-.notice{
-
-  margin-top:30px;padding:20px;border:1px solid #66552a;
-
-  border-radius:15px;background:#211d13;
-
-}
-
-.notice b{color:#ffd27a}
-
-footer{
-
-  text-align:center;padding:30px 10px;
-
-  border-top:1px solid var(--line);color:var(--muted);
-
-  margin-top:40px;font-size:12px;
-
-}
-
-.source-label{font-size:11px;color:var(--muted)}
-
-.big-number{font-size:25px;font-weight:bold;color:var(--cyan)}
-
-.market-grid{
-
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
-
-  gap:15px;
-
-}
-
-.market-card h3{margin-top:0}
-
-.news-card{border-right:3px solid var(--blue)}
-
-.analysis-card{border-right:3px solid var(--cyan)}
-
-.empty-state{
-
-  padding:23px;border:1px dashed #40516b;
-
-  border-radius:13px;color:var(--muted);
-
-  text-align:center;line-height:1.9;
-
-}
-
-.quick-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
-
-.quick-links a{
-
-  text-decoration:none;color:var(--cyan);
-
-  padding:10px 14px;border:1px solid var(--line);border-radius:9px;
-
-}
-
-@media(max-width:600px){
-
- header{padding:12px 4%}
-
- .pill{font-size:9px;padding:8px}
-
- nav{top:68px;padding:10px 4%}
-
- main{padding:18px 4%}
-
- .hero{padding:28px 19px}
-
- #nexoraChart{height:340px}
-
- .chart-panel{padding:14px}
-
-}
-
-</style>
+  <link rel="stylesheet" href="style.css">
 
 </head>
 
@@ -338,447 +28,219 @@ footer{
 
     <div class="mark">N</div>
 
-    <div><b>NEXORA</b><small>TECHNOLOGIES</small></div>
+    <div>
+
+      <b>NEXORA</b>
+
+      <small>INTELLIGENCE</small>
+
+    </div>
 
   </div>
 
-  <span class="pill">PRIVATE AMEEN ISLEEM</span>
+  <div class="header-actions">
+
+    <span class="pill" data-i18n="private">نسخة أولية خاصة</span>
+
+    <button id="languageToggle" type="button" class="language-button">
+
+      English
+
+    </button>
+
+  </div>
 
 </header>
 
-<nav>
-
-  <a href="#home">الرئيسية</a>
-
-  <a href="#forex">أسواق الفوركس</a>
-
-  <a href="#crypto">العملات الرقمية</a>
-
-  <a href="#newcoins">العملات الحديثة</a>
-
-  <a href="#news">الأخبار العاجلة</a>
-
-  <a href="#analysis">التحليلات</a>
-
-  <a href="#signals">فرص التداول</a>
-
-  <a href="#watchlist">قائمة المراقبة</a>
-
-</nav>
-
 <main>
 
-<section class="hero" id="home">
+  <section class="hero">
 
-  <p class="eyebrow">GLOBAL FINANCIAL INTELLIGENCE</p>
+    <p class="eyebrow">MARKET INTELLIGENCE</p>
 
-  <h1>مرحباً بك في NEXORA</h1>
+    <h1 data-i18n="heroTitle">
 
-  <h2>عالم الأسواق المالية في منصة واحدة</h2>
+      رؤية أوضح للأسواق الرقمية
 
-  <p>
+    </h1>
 
-    منصة عالمية لمراقبة الأسواق المالية وتحليل العملات الرقمية
+    <p data-i18n="heroDescription">
 
-    والفوركس والأصول والمؤشرات، ومتابعة الأخبار والفرص
+      لوحة متابعة لبيانات سوق Bybit Spot العامة.
 
-    باستخدام مصادر بيانات مالية متخصصة.
+      هذه المنصة للمراقبة والتحليل فقط، ولا تنفّذ صفقات.
 
-  </p>
+    </p>
 
-  <div class="actions">
+    <div class="actions">
 
-    <button id="refresh">تحديث بيانات الأسواق</button>
+      <button id="refresh" data-i18n="refresh">
 
-    <span id="status">جارٍ الاتصال بمصادر البيانات...</span>
+        تحديث البيانات
 
-  </div>
+      </button>
 
-  <div class="quick-links">
+      <span id="status" data-i18n="connecting">
 
-    <a href="#crypto">استكشف العملات الرقمية</a>
+        جارٍ الاتصال...
 
-    <a href="#forex">استكشف الفوركس</a>
-
-    <a href="#news">آخر الأخبار</a>
-
-  </div>
-
-</section>
-
-<section class="content-section">
-
-  <div class="section-head">
-
-    <div><h2>مركز الأسواق العالمي</h2><p>اختر السوق الذي تريد استكشافه</p></div>
-
-  </div>
-
-  <div class="market-grid">
-
-    <a href="#forex" class="market-card" style="text-decoration:none;color:inherit">
-
-      <h3>💱 أسواق الفوركس</h3>
-
-      <p>أزواج العملات الرئيسية والثانوية ومتابعة تحركاتها.</p>
-
-      <span class="metric">FOREX MARKET ←</span>
-
-    </a>
-
-    <a href="#crypto" class="market-card" style="text-decoration:none;color:inherit">
-
-      <h3>₿ العملات الرقمية</h3>
-
-      <p>أسعار العملات الرقمية وحركة السوق والسيولة.</p>
-
-      <span class="metric">CRYPTO MARKET ←</span>
-
-    </a>
-
-    <a href="#newcoins" class="market-card" style="text-decoration:none;color:inherit">
-
-      <h3>✨ العملات الحديثة</h3>
-
-      <p>متابعة الإدراجات الجديدة والمشاريع الرقمية.</p>
-
-      <span class="metric">NEW LISTINGS ←</span>
-
-    </a>
-
-    <a href="#news" class="market-card" style="text-decoration:none;color:inherit">
-
-      <h3>📰 الأخبار العاجلة</h3>
-
-      <p>متابعة التطورات والأخبار المؤثرة في الأسواق.</p>
-
-      <span class="metric">LIVE NEWS ←</span>
-
-    </a>
-
-    <a href="#analysis" class="market-card" style="text-decoration:none;color:inherit">
-
-      <h3>📊 التحليلات المالية</h3>
-
-      <p>تحليل فني وأساسي ومتابعة المؤشرات.</p>
-
-      <span class="metric">MARKET ANALYSIS ←</span>
-
-    </a>
-
-    <a href="#signals" class="market-card" style="text-decoration:none;color:inherit">
-
-      <h3>🎯 فرص التداول</h3>
-
-      <p>مستويات فنية ومناطق مراقبة وفرص محتملة.</p>
-
-      <span class="metric">OPPORTUNITIES ←</span>
-
-    </a>
-
-  </div>
-
-</section>
-
-<section class="chart-panel content-section">
-
-  <div class="section-head">
-
-    <div>
-
-      <p class="eyebrow">ADVANCED MARKET CHART</p>
-
-      <h2>الرسم البياني الاحترافي</h2>
-
-      <p id="chartMarketType">بيانات السوق من Bybit</p>
+      </span>
 
     </div>
-
-    <div class="chart-price" id="chartPrice">—</div>
-
-  </div>
-
-  <div class="chart-toolbar">
-
-    <div class="chart-controls">
-
-      <select id="chartSymbol" aria-label="اختيار الأصل">
-
-        <option value="BTCUSDT">Bitcoin / USDT</option>
-
-        <option value="ETHUSDT">Ethereum / USDT</option>
-
-        <option value="SOLUSDT">Solana / USDT</option>
-
-      </select>
-
-      <button class="active" data-interval="15">15m</button>
-
-      <button data-interval="60">1H</button>
-
-      <button data-interval="240">4H</button>
-
-      <button data-interval="D">1D</button>
-
-      <button data-interval="W">1W</button>
-
-    </div>
-
-    <button id="chartRefresh">تحديث الشارت</button>
-
-  </div>
-
-  <div id="nexoraChart"></div>
-
-  <div class="chart-status" id="chartStatus">جارٍ تحميل بيانات الرسم البياني...</div>
-
-</section>
-
-<section class="content-section" id="forex">
-
-  <div class="section-head">
-
-    <div><h2>💱 أسواق الفوركس</h2><p>سوق العملات الأجنبية العالمي</p></div>
-
-    <span class="source-label">FOREX DATA — ربط المصدر مطلوب</span>
-
-  </div>
-
-  <div class="cards">
-
-    <article class="coin"><strong>EUR / USD</strong><p>اليورو مقابل الدولار</p><small>بانتظار مصدر الأسعار</small></article>
-
-    <article class="coin"><strong>GBP / USD</strong><p>الجنيه الإسترليني مقابل الدولار</p><small>بانتظار مصدر الأسعار</small></article>
-
-    <article class="coin"><strong>USD / JPY</strong><p>الدولار مقابل الين</p><small>بانتظار مصدر الأسعار</small></article>
-
-    <article class="coin"><strong>USD / CHF</strong><p>الدولار مقابل الفرنك السويسري</p><small>بانتظار مصدر الأسعار</small></article>
-
-    <article class="coin"><strong>AUD / USD</strong><p>الدولار الأسترالي مقابل الأمريكي</p><small>بانتظار مصدر الأسعار</small></article>
-
-    <article class="coin"><strong>USD / CAD</strong><p>الدولار الأمريكي مقابل الكندي</p><small>بانتظار مصدر الأسعار</small></article>
-
-  </div>
-
-  <p class="market-note">ستُربط الأسعار الحية بمزود بيانات فوركس مناسب، ولن تعرض هذه الخانات أسعاراً تقديرية.</p>
-
-</section>
-
-<section class="content-section" id="crypto">
-
-  <div class="section-head">
-
-    <div><h2>₿ سوق العملات الرقمية</h2><p>متابعة الأصول الرقمية والأسعار</p></div>
-
-    <span id="updated">—</span>
-
-  </div>
-
-  <div class="market-tabs">
-
-    <button class="active" data-market="all">الكل</button>
-
-    <button data-market="crypto">العملات الرقمية</button>
-
-    <button data-market="commodities">الذهب والفضة</button>
-
-    <button data-market="indices">المؤشرات</button>
-
-  </div>
-
-  <section class="cards" id="market">
-
-    <article class="coin"><small>جاري تحميل الأسواق</small><strong>—</strong></article>
 
   </section>
 
-  <p class="market-note" id="marketNote">الأصول التي تؤكد واجهة البيانات توفرها فقط.</p>
+  <section class="section-head">
 
-</section>
+    <div>
 
-<section class="content-section" id="newcoins">
+      <h2 data-i18n="marketTitle">السوق الآن</h2>
 
-  <div class="section-head">
+      <p data-i18n="marketDescription">
 
-    <div><h2>✨ العملات الرقمية الحديثة</h2><p>متابعة العملات والإدراجات الجديدة</p></div>
+        أسعار فورية من واجهة Bybit العامة
 
-    <span class="source-label">COINMARKETCAP</span>
+      </p>
 
-  </div>
+    </div>
 
-  <div class="empty-state">
+    <span id="updated">—</span>
 
-    <h3>مركز اكتشاف العملات الجديدة</h3>
+  </section>
 
-    ستظهر هنا العملات الجديدة والإدراجات الحديثة بعد ربط واجهة CoinMarketCap API.
+  <section class="cards" id="market">
 
-    <br>سيتم عرض اسم العملة ورمزها وتاريخ الإدراج والسعر والتغير وحجم التداول.
+    <article class="coin">
 
-  </div>
+      <small>BTC / USDT</small>
 
-</section>
+      <strong>—</strong>
 
-<section class="content-section" id="news">
-
-  <div class="section-head">
-
-    <div><h2>📰 الأخبار العاجلة</h2><p>الأخبار المؤثرة في الأسواق العالمية</p></div>
-
-    <span class="source-label">LIVE FINANCIAL NEWS</span>
-
-  </div>
-
-  <div class="empty-state">
-
-    <h3>مركز الأخبار العالمية</h3>
-
-    سيتم عرض الأخبار العاجلة للعملات الرقمية والفوركس والاقتصاد
-
-    بعد ربط مصدر الأخبار بالخادم.
-
-    <br>مع وقت النشر والمصدر وتصنيف الخبر.
-
-  </div>
-
-</section>
-
-<section class="content-section" id="analysis">
-
-  <div class="section-head">
-
-    <div><h2>📊 مركز التحليلات المالية</h2><p>قراءة الأسواق والمؤشرات الاقتصادية</p></div>
-
-    <span class="source-label">MARKET RESEARCH</span>
-
-  </div>
-
-  <div class="cards">
-
-    <article class="analysis-card">
-
-      <h3>التحليل الفني</h3>
-
-      <p>الاتجاهات والدعم والمقاومة والمؤشرات الفنية.</p>
+      <em data-i18n="waiting">بانتظار البيانات</em>
 
     </article>
 
-    <article class="analysis-card">
+    <article class="coin">
 
-      <h3>التحليل الأساسي</h3>
+      <small>ETH / USDT</small>
 
-      <p>الأخبار الاقتصادية والبيانات المالية والأحداث المؤثرة.</p>
+      <strong>—</strong>
 
-    </article>
-
-    <article class="analysis-card">
-
-      <h3>تحليل العملات الرقمية</h3>
-
-      <p>السيولة والحجم والزخم وحركة الأصول الرقمية.</p>
+      <em data-i18n="waiting">بانتظار البيانات</em>
 
     </article>
 
-    <article class="analysis-card">
+    <article class="coin">
 
-      <h3>تحليل الفوركس</h3>
+      <small>SOL / USDT</small>
 
-      <p>أزواج العملات وقرارات البنوك المركزية والبيانات الاقتصادية.</p>
+      <strong>—</strong>
+
+      <em data-i18n="waiting">بانتظار البيانات</em>
 
     </article>
 
-  </div>
+  </section>
 
-  <div class="empty-state" style="margin-top:15px">
+  <section class="panel">
 
-    مركز التحليلات المتقدمة سيتم ربطه بمصادر البيانات المالية المرخصة.
+    <h2 data-i18n="watchlistTitle">قائمة المراقبة</h2>
 
-    يمكن الاستفادة من بيانات Investing.com وفق شروط الاستخدام وحقوق البيانات.
+    <p data-i18n="watchlistDescription">
 
-  </div>
+      الأصول المتاحة للمراقبة والتحليل.
 
-</section>
+    </p>
 
-<section class="content-section" id="signals">
+    <div class="table-wrap">
 
-  <div class="section-head">
+      <table>
 
-    <div><h2>🎯 فرص التداول والتحليل</h2><p>مناطق المراقبة والسيناريوهات الفنية</p></div>
+        <thead>
 
-  </div>
+          <tr>
 
-  <div class="empty-state">
+            <th data-i18n="asset">الأصل</th>
 
-    <h3>مركز الفرص المحتملة</h3>
+            <th data-i18n="pair">الزوج</th>
 
-    سيتم إنشاء تحليلات تتضمن الاتجاه ومستوى الدخول المحتمل
+            <th data-i18n="dataType">نوع البيانات</th>
 
-    ووقف الخسارة والأهداف ودرجة المخاطرة.
+            <th data-i18n="status">الحالة</th>
 
-    <br>لن تُعرض أي توصية قبل توافر بيانات كافية والتحقق منها.
+          </tr>
 
-  </div>
+        </thead>
 
-</section>
+        <tbody>
 
-<section class="panel content-section" id="watchlist">
+          <tr>
 
-  <h2>قائمة المراقبة</h2>
+            <td>Bitcoin</td>
 
-  <p>الأصول التي تتابعها NEXORA</p>
+            <td>BTCUSDT</td>
 
-  <div class="table-wrap">
+            <td>Spot</td>
 
-    <table>
+            <td><span class="ok" data-i18n="monitoring">مراقبة</span></td>
 
-      <thead>
+          </tr>
 
-        <tr><th>الأصل</th><th>الرمز</th><th>نوع السوق</th><th>الحالة</th></tr>
+          <tr>
 
-      </thead>
+            <td>Ethereum</td>
 
-      <tbody id="watchlist">
+            <td>ETHUSDT</td>
 
-        <tr><td>Bitcoin</td><td>BTCUSDT</td><td>Spot</td><td><span class="ok">مراقبة</span></td></tr>
+            <td>Spot</td>
 
-        <tr><td>Ethereum</td><td>ETHUSDT</td><td>Spot</td><td><span class="ok">مراقبة</span></td></tr>
+            <td><span class="ok" data-i18n="monitoring">مراقبة</span></td>
 
-        <tr><td>Solana</td><td>SOLUSDT</td><td>Spot</td><td><span class="ok">مراقبة</span></td></tr>
+          </tr>
 
-      </tbody>
+          <tr>
 
-    </table>
+            <td>Solana</td>
 
-  </div>
+            <td>SOLUSDT</td>
 
-</section>
+            <td>Spot</td>
 
-<section class="notice">
+            <td><span class="ok" data-i18n="monitoring">مراقبة</span></td>
 
-  <b>تنبيه مهم</b>
+          </tr>
 
-  <p>
+        </tbody>
 
-    المعلومات لأغراض التحليل والتعليم وليست توصية استثمارية.
+      </table>
 
-    لا يوجد تنفيذ صفقات أو سحب أموال. بعض الأصول قد تكون
+    </div>
 
-    عقوداً مشتقة وليست ملكية مباشرة للأصل.
+  </section>
 
-  </p>
+  <section class="notice">
 
-</section>
+    <b data-i18n="importantNotice">تنبيه مهم</b>
 
-<footer>
+    <p data-i18n="disclaimer">
 
-  © NEXORA Technologies — Private Platform
+      المعلومات لأغراض تقنية وتعليمية وليست توصية استثمارية.
 
-  <br>Global Financial Intelligence
+      لا يوجد ربط بحسابك ولا مفاتيح API ولا تنفيذ أو سحب أموال.
 
-</footer>
+      قد تتعذر البيانات إذا انقطع الاتصال بالخدمة.
+
+    </p>
+
+  </section>
+
+  <footer>
+
+    © NEXORA Technologies — Prototype / Not for public launch
+
+  </footer>
 
 </main>
-
-<script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
 
 <script src="app.js"></script>
 
