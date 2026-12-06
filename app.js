@@ -61,6 +61,8 @@ function safeURL(value) {
   }
 }
 
+/* جلب بيانات Bybit */
+
 async function getResult(path) {
   const response = await fetch(API + path, {
     cache:"no-store"
@@ -70,14 +72,13 @@ async function getResult(path) {
     throw new Error("HTTP " + response.status);
   }
 
-const json = await response.json();
+  const json = await response.json();
 
-if (!response.ok || !json.success ||
-    !Array.isArray(json.data)) {
-  throw new Error("News response unavailable");
-}
+  if (json.retCode !== 0) {
+    throw new Error(json.retMsg || "Bybit API error");
+  }
 
-const items = json.data.slice(0,30);
+  return json.result || {};
 }
 
 async function getTickers(category) {
@@ -108,7 +109,7 @@ function makeAsset(symbol, name, market, category, type) {
   return {symbol,name,market,category,type};
 }
 
-/* اكتشاف الأدوات الإضافية إن كانت متاحة فعلاً على Bybit */
+/* اكتشاف الأدوات الإضافية */
 
 async function discoverTradFi() {
   const found = [];
@@ -273,7 +274,6 @@ async function getCandles(asset, timeframe) {
     close:Number(c[4])
   })).sort((a,b) => a.time - b.time);
 
-  // استبعاد الشمعة الأخيرة لأنها قد لا تكون أغلقت بعد
   if (candles.length > 1) candles.pop();
 
   return candles;
@@ -825,7 +825,7 @@ async function renderTradingSignals() {
   }
 }
 
-/* الأخبار */
+/* الأخبار عبر الخادم */
 
 async function loadNexoraNews() {
   if (newsBusy) return;
@@ -847,17 +847,14 @@ async function loadNexoraNews() {
       cache:"no-store"
     });
 
-    if (!response.ok) {
-      throw new Error("News HTTP " + response.status);
-    }
-
     const json = await response.json();
 
-    if (json.Type !== 100 || !Array.isArray(json.Data)) {
+    if (!response.ok || !json.success ||
+        !Array.isArray(json.data)) {
       throw new Error("News response unavailable");
     }
 
-    const items = json.Data.slice(0,15);
+    const items = json.data.slice(0,15);
 
     if (!items.length) {
       throw new Error("لا توجد أخبار متاحة");
@@ -893,12 +890,12 @@ async function loadNexoraNews() {
     console.error("News error:",error);
 
     status.textContent =
-      "تعذر تحميل الأخبار من المصدر حالياً. قد يكون السبب قيود الاتصال أو CORS.";
+      "تعذر تحميل الأخبار من الخادم حالياً. حاول التحديث لاحقاً.";
 
     list.innerHTML = `
       <p>
-        الأسعار والتحليلات تعمل بصورة مستقلة عن خدمة الأخبار.
-        سنحتاج إلى تمرير الأخبار عبر الخادم إذا استمر منع الاتصال.
+        خدمة الأخبار غير متاحة حالياً.
+        بيانات الأسعار والتحليلات تعمل بصورة مستقلة.
       </p>`;
   } finally {
     newsBusy = false;
