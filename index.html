@@ -1,629 +1,122 @@
 
-
 <!doctype html>
-
 <html lang="ar" dir="rtl">
-
 <head>
-
 <meta charset="utf-8">
-
 <meta name="viewport" content="width=device-width,initial-scale=1">
-
 <meta name="theme-color" content="#070b16">
-
 <title>NEXORA Intelligence</title>
-
 <link rel="stylesheet" href="style.css">
-
 <style>
-
-.chart-panel {
-
-  margin-top: 30px;
-
-  padding: 20px;
-
-  border: 1px solid rgba(148,163,184,.14);
-
-  border-radius: 22px;
-
-  background: linear-gradient(145deg,#151f35,#10182a);
-
-  overflow: hidden;
-
-}
-
-.chart-toolbar {
-
-  display: flex;
-
-  flex-wrap: wrap;
-
-  justify-content: space-between;
-
-  align-items: center;
-
-  gap: 14px;
-
-  margin: 18px 0;
-
-}
-
-.chart-controls {
-
-  display: flex;
-
-  flex-wrap: wrap;
-
-  gap: 8px;
-
-}
-
-.chart-controls select,
-
-.chart-controls button {
-
-  border: 1px solid rgba(148,163,184,.2);
-
-  border-radius: 9px;
-
-  padding: 10px 13px;
-
-  background: #10182a;
-
-  color: #eaf2ff;
-
-  font-size: 12px;
-
-}
-
-.chart-controls button {
-
-  background: #182943;
-
-  color: #55e6df;
-
-}
-
-.chart-controls button.active {
-
-  background: #55e6df;
-
-  color: #07121c;
-
-}
-
-.chart-price {
-
-  color: #55e6df;
-
-  font-size: 22px;
-
-  font-weight: 800;
-
-}
-
-#nexoraChart {
-
-  width: 100%;
-
-  height: 430px;
-
-  direction: ltr;
-
-}
-
-.chart-status {
-
-  color: #8998b3;
-
-  font-size: 12px;
-
-  margin-top: 12px;
-
-}
-
-@media(max-width:600px) {
-
-  .chart-panel { padding: 14px; }
-
-  #nexoraChart { height: 340px; }
-
-  .chart-toolbar { align-items: stretch; }
-
-  .chart-controls select { flex: 1; }
-
-}
-
+.chart-panel{margin-top:30px;padding:20px;border:1px solid rgba(148,163,184,.14);border-radius:22px;background:linear-gradient(145deg,#151f35,#10182a);overflow:hidden}
+.chart-toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;margin:18px 0}
+.chart-controls{display:flex;flex-wrap:wrap;gap:8px}
+.chart-controls select,.chart-controls button{border:1px solid rgba(148,163,184,.2);border-radius:9px;padding:10px 13px;background:#10182a;color:#eaf2ff;font-size:12px}
+.chart-controls button{background:#182943;color:#55e6df;cursor:pointer}
+.chart-controls button.active{background:#55e6df;color:#07121c}
+.chart-price{color:#55e6df;font-size:22px;font-weight:800}
+#nexoraChart{width:100%;height:430px;direction:ltr}
+.chart-status{color:#8998b3;font-size:12px;margin-top:12px}
+.market-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.market-tabs button{border:1px solid #34445d;border-radius:9px;padding:9px 14px;background:#10182a;color:#dce8fa;cursor:pointer}
+.market-tabs button.active{background:#55e6df;color:#07121c}
+.coin{margin-bottom:14px;padding:16px}
+.coin p{margin:8px 0}
+.coin small{color:#8da2c1}
+.metric{color:#55e6df}
+.market-note{font-size:12px;color:#91a0b8;margin:12px 0}
+@media(max-width:600px){.chart-panel{padding:14px}#nexoraChart{height:340px}.chart-toolbar{align-items:stretch}.chart-controls select{flex:1}}
 </style>
-
 </head>
-
 <body>
-
 <header>
-
   <div class="brand">
-
     <div class="mark">N</div>
-
-    <div>
-
-      <b>NEXORA</b>
-
-      <small>INTELLIGENCE</small>
-
-    </div>
-
+    <div><b>NEXORA</b><small>INTELLIGENCE</small></div>
   </div>
-
   <span class="pill">PRIVATE PLATFORM</span>
-
 </header>
 
 <main>
-
 <section class="hero">
-
-  <p class="eyebrow">MARKET INTELLIGENCE</p>
-
-  <h1>رؤية أعمق للأسواق الرقمية</h1>
-
-  <p>
-
-    منصة تحليل ومراقبة أسواق العملات الرقمية،
-
-    ببيانات Bybit Spot ومحرك NEXORA للتحليل.
-
-  </p>
-
+  <p class="eyebrow">MULTI-MARKET INTELLIGENCE</p>
+  <h1>رؤية أعمق للأسواق المالية</h1>
+  <p>منصة مراقبة وتحليل للأسواق الرقمية والسلع والأصول المرتبطة بالمؤشرات، باستخدام بيانات Bybit العامة.</p>
   <div class="actions">
-
     <button id="refresh">تحديث البيانات</button>
-
     <span id="status">جارٍ الاتصال...</span>
-
   </div>
-
 </section>
 
 <section class="chart-panel">
-
   <div class="section-head">
-
     <div>
-
       <p class="eyebrow">ADVANCED MARKET CHART</p>
-
       <h2>الرسم البياني الاحترافي</h2>
-
-      <p>شموع يابانية وبيانات السوق من Bybit Spot</p>
-
+      <p id="chartMarketType">بيانات السوق من Bybit</p>
     </div>
-
     <div class="chart-price" id="chartPrice">—</div>
-
   </div>
-
   <div class="chart-toolbar">
-
     <div class="chart-controls">
-
-      <select id="chartSymbol">
-
-        <option value="BTCUSDT">BTC / USDT</option>
-
-        <option value="ETHUSDT">ETH / USDT</option>
-
-        <option value="SOLUSDT">SOL / USDT</option>
-
+      <select id="chartSymbol" aria-label="اختيار الأصل">
+        <option value="BTCUSDT">Bitcoin / USDT</option>
+        <option value="ETHUSDT">Ethereum / USDT</option>
+        <option value="SOLUSDT">Solana / USDT</option>
       </select>
-
       <button class="active" data-interval="15">15m</button>
-
       <button data-interval="60">1H</button>
-
       <button data-interval="240">4H</button>
-
       <button data-interval="D">1D</button>
-
       <button data-interval="W">1W</button>
-
     </div>
-
     <button id="chartRefresh">تحديث الشارت</button>
-
   </div>
-
   <div id="nexoraChart"></div>
-
-  <div class="chart-status" id="chartStatus">
-
-    جارٍ تحميل بيانات الرسم البياني...
-
-  </div>
-
-  <p style="color:#8998b3;font-size:10px;margin-top:14px">
-
-    Charting library:
-
-    <a href="https://www.tradingview.com/"
-
-       target="_blank"
-
-       rel="noopener"
-
-       style="color:#55e6df">
-
-       TradingView
-
-    </a>
-
-    Lightweight Charts
-
-  </p>
-
+  <div class="chart-status" id="chartStatus">جارٍ تحميل بيانات الرسم البياني...</div>
 </section>
 
-<section class="section-head">
-
-  <div>
-
-    <h2>السوق الآن</h2>
-
-    <p>أسعار العملات من Bybit Spot</p>
-
+<section>
+  <div class="section-head">
+    <div><h2>الأسواق</h2><p>اختر السوق لمشاهدة الأصول المتاحة</p></div>
+    <span id="updated">—</span>
   </div>
-
-  <span id="updated">—</span>
-
-</section>
-
-<section class="cards" id="market">
-
-  <article class="coin">
-
-    <small>BTC / USDT</small>
-
-    <strong>—</strong>
-
-    <em>بانتظار البيانات</em>
-
-  </article>
-
-  <article class="coin">
-
-    <small>ETH / USDT</small>
-
-    <strong>—</strong>
-
-    <em>بانتظار البيانات</em>
-
-  </article>
-
-  <article class="coin">
-
-    <small>SOL / USDT</small>
-
-    <strong>—</strong>
-
-    <em>بانتظار البيانات</em>
-
-  </article>
-
+  <div class="market-tabs">
+    <button class="active" data-market="all">الكل</button>
+    <button data-market="crypto">العملات الرقمية</button>
+    <button data-market="commodities">الذهب والفضة</button>
+    <button data-market="indices">ناسداك والأسهم المرتبطة</button>
+  </div>
+  <section class="cards" id="market">
+    <article class="coin"><small>جاري تحميل الأسواق</small><strong>—</strong></article>
+  </section>
+  <p class="market-note" id="marketNote">سيتم عرض الأدوات التي تؤكد واجهة Bybit توفرها فقط.</p>
 </section>
 
 <section class="panel">
-
   <h2>قائمة المراقبة</h2>
-
-  <p>الأصول التي نتابعها حالياً</p>
-
+  <p>الأصول التي تتابعها NEXORA</p>
   <div class="table-wrap">
-
     <table>
-
-      <thead>
-
-        <tr>
-
-          <th>الأصل</th>
-
-          <th>الزوج</th>
-
-          <th>السوق</th>
-
-          <th>الحالة</th>
-
-        </tr>
-
-      </thead>
-
-      <tbody>
-
-        <tr>
-
-          <td>Bitcoin</td>
-
-          <td>BTCUSDT</td>
-
-          <td>Spot</td>
-
-          <td><span class="ok">مراقبة</span></td>
-
-        </tr>
-
-        <tr>
-
-          <td>Ethereum</td>
-
-          <td>ETHUSDT</td>
-
-          <td>Spot</td>
-
-          <td><span class="ok">مراقبة</span></td>
-
-        </tr>
-
-        <tr>
-
-          <td>Solana</td>
-
-          <td>SOLUSDT</td>
-
-          <td>Spot</td>
-
-          <td><span class="ok">مراقبة</span></td>
-
-        </tr>
-
+      <thead><tr><th>الأصل</th><th>الرمز</th><th>نوع السوق</th><th>الحالة</th></tr></thead>
+      <tbody id="watchlist">
+        <tr><td>Bitcoin</td><td>BTCUSDT</td><td>Spot</td><td><span class="ok">مراقبة</span></td></tr>
+        <tr><td>Ethereum</td><td>ETHUSDT</td><td>Spot</td><td><span class="ok">مراقبة</span></td></tr>
+        <tr><td>Solana</td><td>SOLUSDT</td><td>Spot</td><td><span class="ok">مراقبة</span></td></tr>
       </tbody>
-
     </table>
-
   </div>
-
 </section>
 
 <section class="notice">
-
   <b>تنبيه مهم</b>
-
-  <p>
-
-    المعلومات لأغراض التحليل والتعليم وليست توصية استثمارية.
-
-    لا يوجد تنفيذ صفقات أو سحب أموال.
-
-  </p>
-
+  <p>المعلومات لأغراض التحليل والتعليم وليست توصية استثمارية. لا يوجد تنفيذ صفقات أو سحب أموال. بعض الأصول قد تكون عقوداً مشتقة وليست ملكية مباشرة للأصل.</p>
 </section>
 
-<footer>
-
-  © NEXORA Technologies — Private Prototype
-
-</footer>
-
+<footer>© NEXORA Technologies — Private Prototype</footer>
 </main>
 
 <script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
-
 <script src="app.js"></script>
-
-<script>
-
-(function () {
-
-  const container = document.getElementById("nexoraChart");
-
-  const status = document.getElementById("chartStatus");
-
-  const priceLabel = document.getElementById("chartPrice");
-
-  const symbolSelect = document.getElementById("chartSymbol");
-
-  const refreshButton = document.getElementById("chartRefresh");
-
-  if (!window.LightweightCharts) {
-
-    status.textContent = "تعذر تحميل مكتبة الرسم البياني";
-
-    return;
-
-  }
-
-  const chart = LightweightCharts.createChart(container, {
-
-    autoSize: true,
-
-    layout: {
-
-      background: { type: "solid", color: "#10182a" },
-
-      textColor: "#aab7ce",
-
-      attributionLogo: true
-
-    },
-
-    grid: {
-
-      vertLines: { color: "rgba(148,163,184,.07)" },
-
-      horzLines: { color: "rgba(148,163,184,.07)" }
-
-    },
-
-    rightPriceScale: {
-
-      borderColor: "rgba(148,163,184,.18)"
-
-    },
-
-    timeScale: {
-
-      borderColor: "rgba(148,163,184,.18)",
-
-      timeVisible: true,
-
-      secondsVisible: false
-
-    },
-
-    crosshair: {
-
-      mode: LightweightCharts.CrosshairMode.Normal
-
-    },
-
-    handleScroll: true,
-
-    handleScale: true
-
-  });
-
-  const candles = chart.addSeries(
-
-    LightweightCharts.CandlestickSeries,
-
-    {
-
-      upColor: "#35d6a1",
-
-      downColor: "#ff7188",
-
-      borderVisible: false,
-
-      wickUpColor: "#35d6a1",
-
-      wickDownColor: "#ff7188"
-
-    }
-
-  );
-
-  let interval = "60";
-
-  let busy = false;
-
-  async function loadChart() {
-
-    if (busy) return;
-
-    busy = true;
-
-    status.textContent = "جارٍ تحميل بيانات Bybit...";
-
-    try {
-
-      const symbol = symbolSelect.value;
-
-      const url =
-
-        "https://api.bybit.com/v5/market/kline?category=spot&symbol=" +
-
-        symbol + "&interval=" + interval + "&limit=300";
-
-      const response = await fetch(url);
-
-      if (!response.ok) throw new Error("Network error");
-
-      const json = await response.json();
-
-      if (json.retCode !== 0) {
-
-        throw new Error(json.retMsg || "Bybit error");
-
-      }
-
-      const data = json.result.list
-
-        .map(c => ({
-
-          time: Math.floor(Number(c[0]) / 1000),
-
-          open: Number(c[1]),
-
-          high: Number(c[2]),
-
-          low: Number(c[3]),
-
-          close: Number(c[4])
-
-        }))
-
-        .sort((a, b) => a.time - b.time);
-
-      if (!data.length) throw new Error("No chart data");
-
-      candles.setData(data);
-
-      chart.timeScale().fitContent();
-
-      const last = data[data.length - 1];
-
-      priceLabel.textContent =
-
-        "$" + last.close.toLocaleString("en-US", {
-
-          maximumFractionDigits: last.close < 1 ? 6 : 2
-
-        });
-
-      status.textContent =
-
-        "تم تحميل " + data.length +
-
-        " شمعة | " + symbol + " | Bybit Spot";
-
-    } catch (error) {
-
-      status.textContent =
-
-        "تعذر تحميل الشارت. حاول التحديث لاحقاً.";
-
-      console.error(error);
-
-    } finally {
-
-      busy = false;
-
-    }
-
-  }
-
-  document.querySelectorAll("[data-interval]").forEach(button => {
-
-    button.addEventListener("click", () => {
-
-      document.querySelectorAll("[data-interval]").forEach(b => {
-
-        b.classList.remove("active");
-
-      });
-
-      button.classList.add("active");
-
-      interval = button.dataset.interval;
-
-      loadChart();
-
-    });
-
-  });
-
-  symbolSelect.addEventListener("change", loadChart);
-
-  refreshButton.addEventListener("click", loadChart);
-
-  loadChart();
-
-})();
-
-</script>
-
 </body>
-
 </html>
