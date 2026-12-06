@@ -1,6 +1,5 @@
 
 const http = require("http");
-const https = require("https");
 const fs = require("fs");
 const path = require("path");
 
@@ -20,88 +19,11 @@ const types = {
   ".json": "application/json; charset=utf-8"
 };
 
-let newsCache = null;
-let newsCacheTime = 0;
-let newsRequest = null;
-
 const NEWS_URL =
   "https://min-api.cryptocompare.com/data/v2/news/?lang=EN";
 
-function sendJSON(res, status, data) {
-  res.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff"
-  });
-  res.end(JSON.stringify(data));
-}
+const server = http.createServer(async (req, res) => {
 
-function fetchNews() {
-  if (newsCache && Date.now() - newsCacheTime < 60000) {
-    return Promise.resolve(newsCache);
-  }
-
-  if (newsRequest) return newsRequest;
-
-  newsRequest = new Promise((resolve, reject) => {
-    const request = https.get(NEWS_URL, {
-      headers: {
-        "User-Agent": "NEXORA-Intelligence/1.0",
-        "Accept": "application/json"
-      },
-      timeout: 12000
-    }, response => {
-      let body = "";
-
-      response.setEncoding("utf8");
-
-      response.on("data", chunk => {
-        body += chunk;
-
-        if (body.length > 5 * 1024 * 1024) {
-          request.destroy(new Error("News response too large"));
-        }
-      });
-
-      response.on("end", () => {
-        try {
-          if (response.statusCode !== 200) {
-            throw new Error("News source HTTP " + response.statusCode);
-          }
-
-          const json = JSON.parse(body);
-
-          if (json.Type !== 100 || !Array.isArray(json.Data)) {
-            throw new Error("Invalid news response");
-          }
-
-          newsCache = {
-            Type: 100,
-            Data: json.Data.slice(0, 30)
-          };
-
-          newsCacheTime = Date.now();
-
-          resolve(newsCache);
-        } catch (error) {
-          reject(error);
-        }
-      });
-    });
-
-    request.on("timeout", () => {
-      request.destroy(new Error("News request timed out"));
-    });
-
-    request.on("error", reject);
-  });
-
-  return newsRequest.finally(() => {
-    newsRequest = null;
-  });
-}
-
-http.createServer(async (req, res) => {
   const auth = req.headers.authorization || "";
   const encoded = auth.startsWith("Basic ") ? auth.slice(6) : "";
 
@@ -127,36 +49,58 @@ http.createServer(async (req, res) => {
     );
   } catch {}
 
-  // واجهة أخبار NEXORA
-  if (pathname === "/api/news") {
-    if (req.method !== "GET") {
-      return sendJSON(res, 405, { error: "Method not allowed" });
-    }
-
+  // أخبار العملات الرقمية عبر الخادم
+  if (pathname === "/api/news" && req.method === "GET") {
     try {
-      const news = await fetchNews();
-      return sendJSON(res, 200, news);
-    } catch (error) {
-      console.error("News API error:", error.message);
+      const response = await fetch(NEWS_URL, {
+        headers: {
+          "Accept": "application/json"
+        },
+        signal: AbortSignal.timeout(15000)
+      });
 
-      if (newsCache) {
-        return sendJSON(res, 200, {
-          ...newsCache,
-          stale: true
-        });
+      if (!response.ok) {
+        throw new Error("CryptoCompare HTTP " + response.status);
       }
 
-      return sendJSON(res, 502, {
-        Type: 0,
-        Data: [],
-        error: "News service temporarily unavailable"
+      const data = await response.json();
+
+      if (data.Type !== 100 || !Array.isArray(data.Data)) {
+        throw new Error("Invalid news response");
+      }
+
+      res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff"
       });
+
+      return res.end(JSON.stringify({
+        success: true,
+        source: "CryptoCompare",
+        updatedAt: new Date().toISOString(),
+        data: data.Data.slice(0, 30)
+      }));
+
+    } catch (error) {
+      console.error("News proxy error:", error);
+
+      res.writeHead(502, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store"
+      });
+
+      return res.end(JSON.stringify({
+        success: false,
+        message: "News service temporarily unavailable"
+      }));
     }
   }
 
   if (pathname === "/") pathname = "/index.html";
 
   const filename = path.basename(pathname);
+
   const allowed = new Set([
     "index.html",
     "style.css",
@@ -164,7 +108,9 @@ http.createServer(async (req, res) => {
   ]);
 
   if (!allowed.has(filename)) {
-    res.writeHead(404, { "Cache-Control": "no-store" });
+    res.writeHead(404, {
+      "Cache-Control": "no-store"
+    });
     return res.end("Not found");
   }
 
@@ -188,6 +134,8 @@ http.createServer(async (req, res) => {
     res.end(data);
   });
 
-}).listen(PORT, "0.0.0.0", () => {
-  console.log(`NEXORA private app listening on ${PORT}`);
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log("NEXORA server running on port " + PORT);
 });
