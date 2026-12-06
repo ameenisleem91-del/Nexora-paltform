@@ -1,6 +1,6 @@
 
 const API = "https://api.bybit.com";
-const NEWS_API = "https://min-api.cryptocompare.com/data/v2/news/?lang=EN";
+const NEWS_API = "/api/news";
 
 const cryptoAssets = [
   {symbol:"BTCUSDT",name:"Bitcoin",market:"crypto",category:"spot",type:"Spot"},
@@ -70,13 +70,14 @@ async function getResult(path) {
     throw new Error("HTTP " + response.status);
   }
 
-  const json = await response.json();
+const json = await response.json();
 
-  if (json.retCode !== 0) {
-    throw new Error(json.retMsg || "Bybit API error");
-  }
+if (!response.ok || !json.success ||
+    !Array.isArray(json.data)) {
+  throw new Error("News response unavailable");
+}
 
-  return json.result;
+const items = json.data.slice(0,30);
 }
 
 async function getTickers(category) {
