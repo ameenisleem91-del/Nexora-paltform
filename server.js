@@ -34,6 +34,8 @@ const NEWS_FEEDS = [
   }
 ];
 
+const translationCache = new Map();
+
 function decodeXML(value) {
   return String(value || "")
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
@@ -166,6 +168,132 @@ async function loadNews() {
   };
 }
 
+/* نظام الترجمة */
+
+function decodeTranslation(value) {
+  return String(value || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .trim();
+}
+
+async function translateText(text, from, to) {
+  const original = String(text || "").trim();
+
+  if (!original || from === to) return original;
+
+  if (original.length > 450) {
+    return original;
+  }
+
+  const cacheKey = from + ":" + to + ":" + original;
+
+  if (translationCache.has(cacheKey)) {
+    return translationCache.get(cacheKey);
+  }
+
+  const params = new URLSearchParams({
+    q: original,
+    langpair: from + "|" + to
+  });
+
+  const response = await fetch(
+    "https://api.mymemory.translated.net/get?" + params.toString(),
+    {
+      headers: {
+        "Accept": "application/json",
+        "User-Agent": "NEXORA-Translation/1.0"
+      },
+      signal: AbortSignal.timeout(10000)
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("Translation HTTP " + response.status);
+  }
+
+  const result = await response.json();
+
+  const translated =
+    result.responseData &&
+    result.responseData.translatedText;
+
+  if (
+    !translated ||
+    result.responseStatus !== 200
+  ) {
+    throw new Error("Translation unavailable");
+  }
+
+  const finalText = decodeTranslation(translated);
+
+  if (translationCache.size > 1000) {
+    const firstKey = translationCache.keys().next().value;
+    translationCache.delete(firstKey);
+  }
+
+  translationCache.set(cacheKey, finalText);
+
+  return finalText;
+}
+
+async function translateTexts(texts, from, to) {
+  const output = [];
+
+  for (const text of texts) {
+    try {
+      output.push(await translateText(text, from, to));
+    } catch (error) {
+      console.error("Translation error:", error.message);
+      output.push(String(text || ""));
+    }
+  }
+
+  return output;
+}
+
+function readRequestBody(req, maxBytes = 25000) {
+  return new Promise((resolve, reject) => {
+    let body = "";
+    let size = 0;
+
+    req.on("data", chunk => {
+      size += chunk.length;
+
+      if (size > maxBytes) {
+        reject(new Error("Request too large"));
+        req.destroy();
+        return;
+      }
+
+      body += chunk.toString("utf8");
+    });
+
+    req.on("end", () => {
+      try {
+        resolve(JSON.parse(body || "{}"));
+      } catch {
+        reject(new Error("Invalid JSON"));
+      }
+    });
+
+    req.on("error", reject);
+  });
+}
+
+function sendJSON(res, status, data) {
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+  });
+
+  res.end(JSON.stringify(data));
+}
+
 const server = http.createServer(async (req, res) => {
   const auth = req.headers.authorization || "";
   const encoded = auth.startsWith("Basic ") ? auth.slice(6) : "";
@@ -192,6 +320,8 @@ const server = http.createServer(async (req, res) => {
     );
   } catch {}
 
+  /* الأخبار */
+
   if (pathname === "/api/news" && req.method === "GET") {
     try {
       const result = await loadNews();
@@ -200,32 +330,63 @@ const server = http.createServer(async (req, res) => {
         throw new Error("All news sources unavailable");
       }
 
-      res.writeHead(200, {
-        "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "no-store",
-        "X-Content-Type-Options": "nosniff"
-      });
-
-      return res.end(JSON.stringify({
+      return sendJSON(res, 200, {
         success: true,
         source: "NEXORA Public RSS",
         sourcesAvailable: result.successfulFeeds,
         updatedAt: new Date().toISOString(),
         data: result.data
-      }));
+      });
 
     } catch (error) {
       console.error("NEXORA news error:", error);
 
-      res.writeHead(502, {
-        "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "no-store"
-      });
-
-      return res.end(JSON.stringify({
+      return sendJSON(res, 502, {
         success: false,
         message: "News sources temporarily unavailable"
-      }));
+      });
+    }
+  }
+
+  /* الترجمة */
+
+  if (pathname === "/api/translate" && req.method === "POST") {
+    try {
+      const body = await readRequestBody(req);
+
+      const texts = body.texts;
+      const from = body.from;
+      const to = body.to;
+
+      if (
+        !Array.isArray(texts) ||
+        texts.length > 20 ||
+        !["en", "ar"].includes(from) ||
+        !["en", "ar"].includes(to) ||
+        texts.some(x => typeof x !== "string" || x.length > 450)
+      ) {
+        return sendJSON(res, 400, {
+          success: false,
+          message: "Invalid translation request"
+        });
+      }
+
+      const translated = await translateTexts(texts, from, to);
+
+      return sendJSON(res, 200, {
+        success: true,
+        from,
+        to,
+        data: translated
+      });
+
+    } catch (error) {
+      console.error("NEXORA translation error:", error);
+
+      return sendJSON(res, 502, {
+        success: false,
+        message: "Translation service temporarily unavailable"
+      });
     }
   }
 
