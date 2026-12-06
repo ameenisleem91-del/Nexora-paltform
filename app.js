@@ -1,6 +1,280 @@
 
 const API = "https://api.bybit.com";
 const NEWS_API = "/api/news";
+const TRANSLATE_API = "/api/translate";
+
+/* =====================================
+   NEXORA LANGUAGE SYSTEM
+===================================== */
+
+const translations = {
+  ar: {
+    private:"نسخة أولية خاصة",
+    heroTitle:"رؤية أوضح للأسواق الرقمية",
+    heroDescription:"لوحة متابعة لبيانات سوق Bybit Spot العامة. هذه المنصة للمراقبة والتحليل فقط، ولا تنفّذ صفقات.",
+    refresh:"تحديث البيانات",
+    connecting:"جارٍ الاتصال...",
+    marketTitle:"السوق الآن",
+    marketDescription:"أسعار فورية من واجهة Bybit العامة",
+    waiting:"بانتظار البيانات",
+    watchlistTitle:"قائمة المراقبة",
+    watchlistDescription:"الأصول المتاحة للمراقبة والتحليل.",
+    asset:"الأصل",
+    pair:"الزوج",
+    dataType:"نوع البيانات",
+    status:"الحالة",
+    monitoring:"مراقبة",
+    importantNotice:"تنبيه مهم",
+    disclaimer:"المعلومات لأغراض تقنية وتعليمية وليست توصية استثمارية. لا يوجد ربط بحسابك ولا مفاتيح API ولا تنفيذ أو سحب أموال. قد تتعذر البيانات إذا انقطع الاتصال بالخدمة.",
+    analysisTitle:"تحليلات وإشارات التداول",
+    analysisSubtitle:"تحليل فني متعدد الأطر — Spot فقط — تحديث دوري",
+    newsTitle:"الأخبار العاجلة للعملات الرقمية",
+    newsSubtitle:"مصادر الأخبار: CoinDesk وCointelegraph وThe Block — تحديث كل 60 ثانية",
+    loading:"جارٍ التحميل...",
+    noData:"لا توجد بيانات متاحة حالياً",
+    noAssets:"لا توجد أدوات متاحة حالياً",
+    loadingMarket:"جارٍ تحميل بيانات السوق...",
+    loadingAnalysis:"جارٍ تحليل السوق...",
+    loadingNews:"جارٍ جلب آخر الأخبار...",
+    currentPrice:"السعر الحالي",
+    change24:"تغير 24 ساعة",
+    marketType:"نوع السوق",
+    technicalAnalysis:"التحليل الفني — إطار الساعة",
+    rsi:"مؤشر RSI (14)",
+    ema20:"المتوسط EMA 20",
+    ema50:"المتوسط EMA 50",
+    macd:"مؤشر MACD",
+    support:"الدعم",
+    resistance:"المقاومة",
+    technicalScore:"التقييم الفني",
+    showChart:"عرض الشارت",
+    chartUnavailable:"التحليل الفني غير متاح حالياً",
+    buy:"شراء محتمل",
+    wait:"انتظار",
+    avoid:"تجنب حالياً",
+    signal:"الإشارة",
+    strength:"قوة التحليل",
+    positiveFrames:"الأطر الإيجابية",
+    hourlyRSI:"RSI الساعة",
+    entry:"منطقة الدخول المرجعية",
+    stop:"وقف الخسارة",
+    target1:"الهدف الأول",
+    target2:"الهدف الثاني",
+    target3:"الهدف الثالث",
+    riskReward:"العائد إلى المخاطرة النظري",
+    noBuy:"لا توجد صفقة شراء مستوفية للشروط حالياً.",
+    signalDisclaimer:"الإشارات آلية وتعليمية وليست توصية استثمارية أو ضماناً للربح. راجع السيولة والرسوم والانزلاق السعري قبل اتخاذ أي قرار.",
+    analysisComplete:"اكتمل التحليل",
+    analysisFailed:"تعذر تحديث التحليلات حالياً.",
+    insufficient:"بيانات غير كافية",
+    currentPriceUnavailable:"السعر الحالي غير متاح",
+    conditionsIncomplete:"الشروط الفنية غير مكتملة",
+    technicalWeak:"القراءة الفنية ضعيفة",
+    buyReason:"تحققت شروط الاتجاه والزخم على عدة أطر",
+    analysisFailedAsset:"تعذر إكمال التحليل حالياً",
+    chartLoading:"جارٍ تحميل بيانات Bybit...",
+    chartLibraryError:"تعذر تحميل مكتبة الرسم البياني",
+    chartNoData:"لا توجد بيانات للشارت",
+    chartLoaded:"تم تحميل",
+    candles:"شمعة",
+    chartUnavailableMessage:"بيانات الشارت غير متاحة لهذه الأداة أو الفترة حالياً.",
+    discoverLoading:"جارٍ اكتشاف الأسواق وجلب البيانات...",
+    updatedSuccess:"تم تحديث البيانات والأدوات المتاحة من Bybit",
+    connectionFailed:"تعذر الاتصال ببيانات Bybit",
+    connectionHint:"تحقق من الاتصال بالإنترنت وحاول التحديث لاحقاً.",
+    noMetals:"لم يتم العثور على أدوات الذهب والفضة في استجابة Bybit.",
+    noIndex:"لم يتم العثور على أداة QQQ المرتبطة بمؤشر Nasdaq 100.",
+    toolsFound:"تم اكتشاف الأدوات الإضافية من قائمة Bybit.",
+    newsFailed:"تعذر تحميل الأخبار من الخادم حالياً. حاول التحديث لاحقاً.",
+    newsUnavailable:"خدمة الأخبار غير متاحة حالياً. بيانات الأسعار والتحليلات تعمل بصورة مستقلة.",
+    noNews:"لا توجد أخبار متاحة",
+    noTitle:"خبر بدون عنوان",
+    unknownSource:"مصدر غير محدد",
+    noPublishTime:"وقت النشر غير متاح",
+    lastUpdate:"آخر تحديث",
+    marketAnalysis:"جارٍ تحليل BTC وETH وSOL على أربعة أطر زمنية...",
+    newsFetching:"جارٍ جلب آخر الأخبار...",
+    marketNoData:"لا توجد بيانات سعر حالياً",
+    spot:"فوري",
+    gold:"الذهب",
+    silver:"الفضة",
+    nasdaq:"مؤشر ناسداك 100",
+    tradfi:"عقود TradFi",
+    monitoringStatus:"مراقبة",
+    timeframe:"الأطر",
+    minutes15:"15 دقيقة",
+    hour:"ساعة",
+    hours4:"4 ساعات",
+    day:"يومي",
+    translationUnavailable:"تعذرت الترجمة حالياً، يتم عرض النص الأصلي."
+  },
+
+  en: {
+    private:"Private Prototype",
+    heroTitle:"Clearer Insights Into Digital Markets",
+    heroDescription:"A monitoring dashboard for public Bybit Spot market data. This platform is for monitoring and analysis only and does not execute trades.",
+    refresh:"Refresh Data",
+    connecting:"Connecting...",
+    marketTitle:"Market Overview",
+    marketDescription:"Live prices from the public Bybit API",
+    waiting:"Waiting for data",
+    watchlistTitle:"Watchlist",
+    watchlistDescription:"Assets available for monitoring and analysis.",
+    asset:"Asset",
+    pair:"Trading Pair",
+    dataType:"Data Type",
+    status:"Status",
+    monitoring:"Monitoring",
+    importantNotice:"Important Notice",
+    disclaimer:"Information is for technical and educational purposes only and is not investment advice. No account connection, API keys, trade execution, or withdrawals are enabled. Data may be unavailable if the service connection is interrupted.",
+    analysisTitle:"Market Analysis & Trading Signals",
+    analysisSubtitle:"Multi-timeframe technical analysis — Spot only — Periodic updates",
+    newsTitle:"Breaking Cryptocurrency News",
+    newsSubtitle:"Sources: CoinDesk, Cointelegraph and The Block — Updates every 60 seconds",
+    loading:"Loading...",
+    noData:"No data currently available",
+    noAssets:"No instruments currently available",
+    loadingMarket:"Loading market data...",
+    loadingAnalysis:"Analyzing the market...",
+    loadingNews:"Fetching the latest news...",
+    currentPrice:"Current Price",
+    change24:"24h Change",
+    marketType:"Market Type",
+    technicalAnalysis:"Technical Analysis — 1H",
+    rsi:"RSI (14)",
+    ema20:"EMA 20",
+    ema50:"EMA 50",
+    macd:"MACD",
+    support:"Support",
+    resistance:"Resistance",
+    technicalScore:"Technical Score",
+    showChart:"View Chart",
+    chartUnavailable:"Technical analysis currently unavailable",
+    buy:"Potential Buy",
+    wait:"Wait",
+    avoid:"Avoid for Now",
+    signal:"Signal",
+    strength:"Analysis Strength",
+    positiveFrames:"Bullish Timeframes",
+    hourlyRSI:"Hourly RSI",
+    entry:"Reference Entry",
+    stop:"Stop Loss",
+    target1:"Target 1",
+    target2:"Target 2",
+    target3:"Target 3",
+    riskReward:"Theoretical Risk/Reward",
+    noBuy:"No buy setup currently meets all conditions.",
+    signalDisclaimer:"Signals are automated and educational, not investment advice or a guarantee of profit. Review liquidity, fees and slippage before making any decision.",
+    analysisComplete:"Analysis completed",
+    analysisFailed:"Unable to update analysis at this time.",
+    insufficient:"Insufficient data",
+    currentPriceUnavailable:"Current price unavailable",
+    conditionsIncomplete:"Technical conditions are incomplete",
+    technicalWeak:"Technical reading is weak",
+    buyReason:"Trend and momentum conditions are met across multiple timeframes",
+    analysisFailedAsset:"Unable to complete analysis at this time",
+    chartLoading:"Loading Bybit chart data...",
+    chartLibraryError:"Unable to load chart library",
+    chartNoData:"No chart data available",
+    chartLoaded:"Loaded",
+    candles:"candles",
+    chartUnavailableMessage:"Chart data is unavailable for this instrument or timeframe.",
+    discoverLoading:"Discovering markets and fetching data...",
+    updatedSuccess:"Bybit data and available instruments updated",
+    connectionFailed:"Unable to connect to Bybit data",
+    connectionHint:"Check your internet connection and try again.",
+    noMetals:"Gold and silver instruments were not found in the Bybit response.",
+    noIndex:"The QQQ instrument linked to the Nasdaq 100 was not found.",
+    toolsFound:"Additional instruments were discovered from Bybit.",
+    newsFailed:"Unable to load news from the server. Please try again later.",
+    newsUnavailable:"News service is currently unavailable. Prices and analysis operate independently.",
+    noNews:"No news available",
+    noTitle:"Untitled news item",
+    unknownSource:"Unknown source",
+    noPublishTime:"Publication time unavailable",
+    lastUpdate:"Last updated",
+    marketAnalysis:"Analyzing BTC, ETH and SOL across four timeframes...",
+    newsFetching:"Fetching the latest news...",
+    marketNoData:"No current price data",
+    spot:"Spot",
+    gold:"Gold",
+    silver:"Silver",
+    nasdaq:"Nasdaq 100",
+    tradfi:"TradFi Perpetual",
+    monitoringStatus:"Monitoring",
+    timeframe:"Timeframes",
+    minutes15:"15 minutes",
+    hour:"1 hour",
+    hours4:"4 hours",
+    day:"Daily",
+    translationUnavailable:"Translation unavailable. Showing original text."
+  }
+};
+
+let currentLanguage = localStorage.getItem("nexora_language") || "ar";
+
+if (!["ar","en"].includes(currentLanguage)) {
+  currentLanguage = "ar";
+}
+
+function t(key) {
+  return translations[currentLanguage][key] ||
+    translations.ar[key] ||
+    key;
+}
+
+function applyLanguage() {
+  document.documentElement.lang = currentLanguage;
+  document.documentElement.dir =
+    currentLanguage === "ar" ? "rtl" : "ltr";
+
+  document.body.dir =
+    currentLanguage === "ar" ? "rtl" : "ltr";
+
+  document.querySelectorAll("[data-i18n]").forEach(element => {
+    const key = element.dataset.i18n;
+    if (translations[currentLanguage][key]) {
+      element.textContent = t(key);
+    }
+  });
+
+  const button = document.getElementById("languageToggle");
+
+  if (button) {
+    button.textContent =
+      currentLanguage === "ar" ? "English" : "العربية";
+  }
+
+  localStorage.setItem("nexora_language",currentLanguage);
+
+  document.dispatchEvent(
+    new CustomEvent("nexora-language-changed", {
+      detail:{language:currentLanguage}
+    })
+  );
+}
+
+function toggleLanguage() {
+  currentLanguage = currentLanguage === "ar" ? "en" : "ar";
+  applyLanguage();
+
+  renderWatchlist();
+  renderCards();
+  renderTradingSignals();
+  loadNexoraNews();
+}
+
+const languageButton = document.getElementById("languageToggle");
+
+if (languageButton) {
+  languageButton.addEventListener("click",toggleLanguage);
+}
+
+applyLanguage();
+
+/* =====================================
+   MARKET DATA
+===================================== */
 
 const cryptoAssets = [
   {symbol:"BTCUSDT",name:"Bitcoin",market:"crypto",category:"spot",type:"Spot"},
@@ -61,7 +335,21 @@ function safeURL(value) {
   }
 }
 
-/* جلب بيانات Bybit */
+function localizedTime(date = new Date()) {
+  return date.toLocaleTimeString(
+    currentLanguage === "ar" ? "ar" : "en-US"
+  );
+}
+
+function localizedDate(timestamp) {
+  return new Date(timestamp * 1000).toLocaleString(
+    currentLanguage === "ar" ? "ar" : "en-US"
+  );
+}
+
+/* =====================================
+   BYBIT API
+===================================== */
 
 async function getResult(path) {
   const response = await fetch(API + path, {
@@ -88,7 +376,7 @@ async function getTickers(category) {
   return result.list || [];
 }
 
-async function getInstruments(category, symbolType) {
+async function getInstruments(category,symbolType) {
   let path = "/v5/market/instruments-info?category=" +
     encodeURIComponent(category) + "&limit=1000";
 
@@ -100,21 +388,23 @@ async function getInstruments(category, symbolType) {
     const result = await getResult(path);
     return result.list || [];
   } catch (error) {
-    console.warn("Instrument discovery:", category, symbolType, error);
+    console.warn("Instrument discovery:",category,symbolType,error);
     return [];
   }
 }
 
-function makeAsset(symbol, name, market, category, type) {
+function makeAsset(symbol,name,market,category,type) {
   return {symbol,name,market,category,type};
 }
 
-/* اكتشاف الأدوات الإضافية */
+/* =====================================
+   ADDITIONAL INSTRUMENT DISCOVERY
+===================================== */
 
 async function discoverTradFi() {
   const found = [];
 
-  const commodities = await getInstruments("linear", "commodity");
+  const commodities = await getInstruments("linear","commodity");
 
   const gold = commodities.find(x =>
     x.baseCoin === "XAU" || x.symbol === "XAUUSDT"
@@ -127,7 +417,7 @@ async function discoverTradFi() {
   if (gold) {
     found.push(makeAsset(
       gold.symbol,
-      "Gold — الذهب",
+      t("gold"),
       "commodities",
       "linear",
       "TradFi Perpetual"
@@ -137,14 +427,14 @@ async function discoverTradFi() {
   if (silver) {
     found.push(makeAsset(
       silver.symbol,
-      "Silver — الفضة",
+      t("silver"),
       "commodities",
       "linear",
       "TradFi Perpetual"
     ));
   }
 
-  let qqqList = await getInstruments("spot", "xstocks");
+  let qqqList = await getInstruments("spot","xstocks");
 
   if (!qqqList.length) {
     const allSpot = await getInstruments("spot");
@@ -180,9 +470,11 @@ async function discoverTradFi() {
   return found;
 }
 
-/* المؤشرات الفنية */
+/* =====================================
+   TECHNICAL INDICATORS
+===================================== */
 
-function ema(values, period) {
+function ema(values,period) {
   if (!values.length) return 0;
 
   const k = 2 / (period + 1);
@@ -195,7 +487,7 @@ function ema(values, period) {
   return result;
 }
 
-function calculateRSI(values, period = 14) {
+function calculateRSI(values,period = 14) {
   if (values.length <= period) return 50;
 
   let gains = 0;
@@ -217,8 +509,8 @@ function calculateMACD(values) {
   const line = [];
 
   for (let i = 25; i < values.length; i++) {
-    const slice = values.slice(0, i + 1);
-    line.push(ema(slice, 12) - ema(slice, 26));
+    const slice = values.slice(0,i + 1);
+    line.push(ema(slice,12) - ema(slice,26));
   }
 
   if (!line.length) {
@@ -227,11 +519,11 @@ function calculateMACD(values) {
 
   return {
     value:line[line.length - 1],
-    signal:ema(line, 9)
+    signal:ema(line,9)
   };
 }
 
-function calculateATR(candles, period = 14) {
+function calculateATR(candles,period = 14) {
   if (candles.length <= period) return 0;
 
   const ranges = [];
@@ -251,12 +543,14 @@ function calculateATR(candles, period = 14) {
     ));
   }
 
-  return ema(ranges, period);
+  return ema(ranges,period);
 }
 
-/* جلب الشموع من Bybit */
+/* =====================================
+   CANDLES
+===================================== */
 
-async function getCandles(asset, timeframe) {
+async function getCandles(asset,timeframe) {
   const path =
     "/v5/market/kline?category=" + encodeURIComponent(asset.category) +
     "&symbol=" + encodeURIComponent(asset.symbol) +
@@ -279,13 +573,15 @@ async function getCandles(asset, timeframe) {
   return candles;
 }
 
-/* تحليل إطار زمني واحد */
+/* =====================================
+   TIMEFRAME ANALYSIS
+===================================== */
 
-async function analyzeTimeframe(asset, timeframe) {
-  const candles = await getCandles(asset, timeframe);
+async function analyzeTimeframe(asset,timeframe) {
+  const candles = await getCandles(asset,timeframe);
 
   if (candles.length < 60) {
-    throw new Error("بيانات غير كافية");
+    throw new Error(t("insufficient"));
   }
 
   const closes = candles.map(c => c.close);
@@ -293,8 +589,8 @@ async function analyzeTimeframe(asset, timeframe) {
   const lows = candles.map(c => c.low);
 
   const price = closes[closes.length - 1];
-  const ema20 = ema(closes, 20);
-  const ema50 = ema(closes, 50);
+  const ema20 = ema(closes,20);
+  const ema50 = ema(closes,50);
   const rsiValue = calculateRSI(closes);
   const macdValue = calculateMACD(closes);
   const atr = calculateATR(candles);
@@ -340,7 +636,9 @@ async function analyzeTimeframe(asset, timeframe) {
   };
 }
 
-/* التحليل متعدد الأطر وإشارات Spot */
+/* =====================================
+   MULTI-TIMEFRAME ANALYSIS
+===================================== */
 
 async function analyze(asset) {
   const timeframes = ["15","60","240","D"];
@@ -362,15 +660,15 @@ async function analyze(asset) {
   const ticker = tickerList.find(x => x.symbol === asset.symbol);
 
   if (!ticker) {
-    throw new Error("السعر الحالي غير متاح");
+    throw new Error(t("currentPriceUnavailable"));
   }
 
   const price = safeNumber(ticker.lastPrice);
   const atr = hourly.atr;
   const rsi = hourly.rsiValue;
 
-  let signal = "انتظار";
-  let reason = "الشروط الفنية غير مكتملة";
+  let signal = t("wait");
+  let reason = t("conditionsIncomplete");
 
   const conditions = [
     averageScore >= 70,
@@ -407,14 +705,14 @@ async function analyze(asset) {
       tp3 = entry + risk * 3.5;
 
       riskReward = "1 : 1.5 / 2.5 / 3.5";
-      signal = "شراء محتمل";
-      reason = "تحققت شروط الاتجاه والزخم على عدة أطر";
+      signal = t("buy");
+      reason = t("buyReason");
     }
   }
 
   if (averageScore < 40) {
-    signal = "تجنب حالياً";
-    reason = "القراءة الفنية ضعيفة";
+    signal = t("avoid");
+    reason = t("technicalWeak");
   }
 
   return {
@@ -438,7 +736,9 @@ async function analyze(asset) {
   };
 }
 
-/* الأصول وقائمة المراقبة */
+/* =====================================
+   WATCHLIST
+===================================== */
 
 function visibleAssets() {
   if (activeMarket === "all") return assets;
@@ -447,17 +747,21 @@ function visibleAssets() {
 }
 
 function renderWatchlist() {
+  if (!watchlist) return;
+
   watchlist.innerHTML = assets.map(asset => `
     <tr>
       <td>${escapeHTML(asset.name)}</td>
       <td>${escapeHTML(asset.symbol)}</td>
       <td>${escapeHTML(asset.type)}</td>
-      <td><span class="ok">مراقبة</span></td>
+      <td><span class="ok">${t("monitoring")}</span></td>
     </tr>
   `).join("");
 }
 
 function renderSymbolOptions() {
+  if (!symbolSelect) return;
+
   const previous = selectedSymbol;
   symbolSelect.innerHTML = "";
 
@@ -477,18 +781,22 @@ function renderSymbolOptions() {
   symbolSelect.value = selectedSymbol;
 }
 
-/* بطاقات السوق */
+/* =====================================
+   MARKET CARDS
+===================================== */
 
 async function renderCards() {
+  if (!marketEl) return;
+
   const list = visibleAssets();
 
   if (!list.length) {
     marketEl.innerHTML =
-      '<article class="coin"><strong>لا توجد أدوات متاحة حالياً</strong></article>';
+      `<article class="coin"><strong>${t("noAssets")}</strong></article>`;
     return;
   }
 
-  marketEl.innerHTML = "<p>جارٍ تحميل بيانات السوق...</p>";
+  marketEl.innerHTML = `<p>${t("loadingMarket")}</p>`;
 
   const categories = [...new Set(list.map(x => x.category))];
 
@@ -509,7 +817,7 @@ async function renderCards() {
     const ticker = tickers.find(x => x.symbol === asset.symbol);
 
     if (!ticker) {
-      return {asset,error:"لا توجد بيانات سعر حالياً"};
+      return {asset,error:t("marketNoData")};
     }
 
     let analysis = null;
@@ -531,8 +839,8 @@ async function renderCards() {
         <article class="coin">
           <small>${escapeHTML(asset.name)}</small>
           <h3>${escapeHTML(asset.symbol)}</h3>
-          <p>${item.error}</p>
-          <p>نوع السوق: ${escapeHTML(asset.type)}</p>
+          <p>${escapeHTML(item.error)}</p>
+          <p>${t("marketType")}: ${escapeHTML(asset.type)}</p>
         </article>`;
     }
 
@@ -546,26 +854,26 @@ async function renderCards() {
         <small>${escapeHTML(asset.name)}</small>
         <h3>${escapeHTML(asset.symbol)}</h3>
         <p><strong>$${fmt(price)}</strong></p>
-        <p>تغير 24 ساعة: ${change.toFixed(2)}%</p>
-        <p>نوع السوق: ${escapeHTML(asset.type)}</p>
+        <p>${t("change24")}: ${change.toFixed(2)}%</p>
+        <p>${t("marketType")}: ${escapeHTML(asset.type)}</p>
 
         ${
           a ? `
             <hr>
-            <strong>التحليل الفني — إطار الساعة</strong>
-            <p>RSI (14): ${a.rsiValue.toFixed(2)}</p>
-            <p>EMA 20: $${fmt(a.ema20)}</p>
-            <p>EMA 50: $${fmt(a.ema50)}</p>
-            <p>MACD: ${fmt(a.macdValue.value)}</p>
-            <p>الدعم: $${fmt(a.support)}</p>
-            <p>المقاومة: $${fmt(a.resistance)}</p>
-            <p class="metric">التقييم الفني: ${a.score}/100</p>
-          ` : `<p>التحليل الفني غير متاح حالياً</p>`
+            <strong>${t("technicalAnalysis")}</strong>
+            <p>${t("rsi")}: ${a.rsiValue.toFixed(2)}</p>
+            <p>${t("ema20")}: $${fmt(a.ema20)}</p>
+            <p>${t("ema50")}: $${fmt(a.ema50)}</p>
+            <p>${t("macd")}: ${fmt(a.macdValue.value)}</p>
+            <p>${t("support")}: $${fmt(a.support)}</p>
+            <p>${t("resistance")}: $${fmt(a.resistance)}</p>
+            <p class="metric">${t("technicalScore")}: ${a.score}/100</p>
+          ` : `<p>${t("chartUnavailable")}</p>`
         }
 
         <button type="button" class="open-chart"
           data-symbol="${escapeHTML(asset.symbol)}">
-          عرض الشارت
+          ${t("showChart")}
         </button>
       </article>`;
   }).join("");
@@ -573,7 +881,11 @@ async function renderCards() {
   marketEl.querySelectorAll(".open-chart").forEach(button => {
     button.addEventListener("click",() => {
       selectedSymbol = button.dataset.symbol;
-      symbolSelect.value = selectedSymbol;
+
+      if (symbolSelect) {
+        symbolSelect.value = selectedSymbol;
+      }
+
       loadChart();
 
       document.querySelector(".chart-panel")?.scrollIntoView({
@@ -584,7 +896,48 @@ async function renderCards() {
   });
 }
 
-/* إنشاء لوحة التحليلات والأخبار */
+/* =====================================
+   TRANSLATION SERVICE
+===================================== */
+
+async function translateBatch(texts) {
+  if (currentLanguage !== "ar" && currentLanguage !== "en") {
+    return texts;
+  }
+
+  const from = currentLanguage === "ar" ? "en" : "en";
+  const to = currentLanguage;
+
+  try {
+    const response = await fetch(TRANSLATE_API,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        texts,
+        from,
+        to
+      }),
+      cache:"no-store"
+    });
+
+    const json = await response.json();
+
+    if (!response.ok || !json.success ||
+        !Array.isArray(json.data)) {
+      throw new Error("Translation service unavailable");
+    }
+
+    return json.data;
+
+  } catch (error) {
+    console.warn("NEXORA translation:",error);
+    return texts;
+  }
+}
+
+/* =====================================
+   ANALYSIS AND NEWS PANELS
+===================================== */
 
 function addNexoraPanels() {
   if (document.getElementById("nexoraSignals")) return;
@@ -658,10 +1011,6 @@ function addNexoraPanels() {
       border-bottom:1px solid rgba(148,163,184,.14);
     }
 
-    .nexora-news-item:last-child {
-      border-bottom:0;
-    }
-
     .nexora-news-item a {
       color:#e8eefb;
       text-decoration:none;
@@ -691,18 +1040,11 @@ function addNexoraPanels() {
   signals.className = "nexora-extra";
 
   signals.innerHTML = `
-    <h2>تحليلات وإشارات التداول</h2>
-    <div class="nexora-subtitle">
-      تحليل فني متعدد الأطر — Spot فقط — تحديث دوري
-    </div>
-    <div id="nexoraSignalsStatus" class="nexora-subtitle">
-      جارٍ تحليل السوق...
-    </div>
+    <h2>${t("analysisTitle")}</h2>
+    <div class="nexora-subtitle">${t("analysisSubtitle")}</div>
+    <div id="nexoraSignalsStatus" class="nexora-subtitle">${t("loadingAnalysis")}</div>
     <div id="nexoraSignalsGrid" class="nexora-grid"></div>
-    <p class="nexora-small">
-      الإشارات آلية وتعليمية وليست توصية استثمارية أو ضماناً للربح.
-      راجع السيولة والرسوم والانزلاق السعري قبل اتخاذ أي قرار.
-    </p>
+    <p class="nexora-small">${t("signalDisclaimer")}</p>
   `;
 
   const news = document.createElement("section");
@@ -710,13 +1052,9 @@ function addNexoraPanels() {
   news.className = "nexora-extra";
 
   news.innerHTML = `
-    <h2>الأخبار العاجلة للعملات الرقمية</h2>
-    <div class="nexora-subtitle">
-      مصدر الأخبار: CryptoCompare — تحديث كل 60 ثانية عند توفر الخدمة
-    </div>
-    <div id="nexoraNewsStatus" class="nexora-subtitle">
-      جارٍ جلب الأخبار...
-    </div>
+    <h2>${t("newsTitle")}</h2>
+    <div class="nexora-subtitle">${t("newsSubtitle")}</div>
+    <div id="nexoraNewsStatus" class="nexora-subtitle">${t("loadingNews")}</div>
     <div id="nexoraNewsList"></div>
   `;
 
@@ -725,13 +1063,18 @@ function addNexoraPanels() {
   if (chartPanel) {
     chartPanel.insertAdjacentElement("afterend",signals);
     signals.insertAdjacentElement("afterend",news);
+  } else if (marketEl) {
+    marketEl.insertAdjacentElement("afterend",signals);
+    signals.insertAdjacentElement("afterend",news);
   } else {
     document.body.appendChild(signals);
     document.body.appendChild(news);
   }
 }
 
-/* عرض إشارات التداول */
+/* =====================================
+   TRADING SIGNALS
+===================================== */
 
 async function renderTradingSignals() {
   if (signalsBusy) return;
@@ -746,7 +1089,7 @@ async function renderTradingSignals() {
     return;
   }
 
-  status.textContent = "جارٍ تحليل BTC وETH وSOL على أربعة أطر زمنية...";
+  status.textContent = t("marketAnalysis");
 
   try {
     const results = await Promise.all(
@@ -758,7 +1101,7 @@ async function renderTradingSignals() {
           return {
             symbol:asset.symbol,
             name:asset.name,
-            error:"تعذر إكمال التحليل حالياً"
+            error:t("analysisFailedAsset")
           };
         }
       })
@@ -773,59 +1116,63 @@ async function renderTradingSignals() {
           </article>`;
       }
 
-      const isBuy = item.signal === "شراء محتمل";
+      const isBuy = item.signal === t("buy");
+      const isAvoid = item.signal === t("avoid");
+
       const signalClass = isBuy ? "nexora-buy" :
-        item.signal === "تجنب حالياً" ? "nexora-danger" : "nexora-wait";
+        isAvoid ? "nexora-danger" : "nexora-wait";
 
       return `
         <article class="nexora-card">
           <h3>${escapeHTML(item.name)} — ${escapeHTML(item.symbol)}</h3>
 
-          <p>السعر الحالي: <strong>$${fmt(item.price)}</strong></p>
+          <p>${t("currentPrice")}: <strong>$${fmt(item.price)}</strong></p>
 
           <p class="${signalClass}">
-            الإشارة: ${escapeHTML(item.signal)}
+            ${t("signal")}: ${escapeHTML(item.signal)}
           </p>
 
-          <p>قوة التحليل: ${item.score}/100</p>
-          <p>الأطر الإيجابية: ${item.bullishFrames}/4</p>
-          <p>RSI الساعة: ${item.rsi.toFixed(2)}</p>
+          <p>${t("strength")}: ${item.score}/100</p>
+          <p>${t("positiveFrames")}: ${item.bullishFrames}/4</p>
+          <p>${t("hourlyRSI")}: ${item.rsi.toFixed(2)}</p>
 
           <hr>
 
           ${
             isBuy ? `
-              <p class="nexora-buy">منطقة الدخول المرجعية: $${fmt(item.entry)}</p>
-              <p class="nexora-danger">وقف الخسارة: $${fmt(item.stop)}</p>
-              <p>الهدف الأول: $${fmt(item.tp1)}</p>
-              <p>الهدف الثاني: $${fmt(item.tp2)}</p>
-              <p>الهدف الثالث: $${fmt(item.tp3)}</p>
-              <p>العائد إلى المخاطرة النظري: ${item.riskReward}</p>
+              <p class="nexora-buy">${t("entry")}: $${fmt(item.entry)}</p>
+              <p class="nexora-danger">${t("stop")}: $${fmt(item.stop)}</p>
+              <p>${t("target1")}: $${fmt(item.tp1)}</p>
+              <p>${t("target2")}: $${fmt(item.tp2)}</p>
+              <p>${t("target3")}: $${fmt(item.tp3)}</p>
+              <p>${t("riskReward")}: ${item.riskReward}</p>
             ` : `
-              <p>لا توجد صفقة شراء مستوفية للشروط حالياً.</p>
+              <p>${t("noBuy")}</p>
             `
           }
 
           <p class="nexora-small">${escapeHTML(item.reason)}</p>
 
           <p class="nexora-small">
-            الأطر: 15m — 1h — 4h — 1D
+            ${t("timeframe")}: 15m — 1h — 4h — 1D
           </p>
         </article>`;
     }).join("");
 
     status.textContent =
-      "اكتمل التحليل: " + new Date().toLocaleTimeString("ar");
+      t("analysisComplete") + ": " + localizedTime();
 
   } catch (error) {
     console.error(error);
-    status.textContent = "تعذر تحديث التحليلات حالياً.";
+    status.textContent = t("analysisFailed");
   } finally {
     signalsBusy = false;
   }
 }
 
-/* الأخبار عبر الخادم */
+/* =====================================
+   NEWS
+===================================== */
 
 async function loadNexoraNews() {
   if (newsBusy) return;
@@ -840,7 +1187,7 @@ async function loadNexoraNews() {
     return;
   }
 
-  status.textContent = "جارٍ جلب آخر الأخبار...";
+  status.textContent = t("newsFetching");
 
   try {
     const response = await fetch(NEWS_API,{
@@ -857,18 +1204,28 @@ async function loadNexoraNews() {
     const items = json.data.slice(0,15);
 
     if (!items.length) {
-      throw new Error("لا توجد أخبار متاحة");
+      throw new Error(t("noNews"));
     }
 
-    list.innerHTML = items.map(item => {
-      const title = escapeHTML(item.title || "خبر بدون عنوان");
-      const source = escapeHTML(item.source || "مصدر غير محدد");
+    const originalTitles = items.map(item =>
+      String(item.title || t("noTitle"))
+    );
+
+    let displayTitles = originalTitles;
+
+    if (currentLanguage === "ar") {
+      displayTitles = await translateBatch(originalTitles);
+    }
+
+    list.innerHTML = items.map((item,index) => {
+      const title = escapeHTML(displayTitles[index] || originalTitles[index]);
+      const source = escapeHTML(item.source || t("unknownSource"));
       const url = safeURL(item.url);
       const timestamp = safeNumber(item.published_on);
 
       const published = timestamp
-        ? new Date(timestamp * 1000).toLocaleString("ar")
-        : "وقت النشر غير متاح";
+        ? localizedDate(timestamp)
+        : t("noPublishTime");
 
       const titleHTML = url
         ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${title}</a>`
@@ -884,36 +1241,30 @@ async function loadNexoraNews() {
     }).join("");
 
     status.textContent =
-      "آخر تحديث: " + new Date().toLocaleTimeString("ar");
+      t("lastUpdate") + ": " + localizedTime();
 
   } catch (error) {
     console.error("News error:",error);
 
-    status.textContent =
-      "تعذر تحميل الأخبار من الخادم حالياً. حاول التحديث لاحقاً.";
+    status.textContent = t("newsFailed");
 
-    list.innerHTML = `
-      <p>
-        خدمة الأخبار غير متاحة حالياً.
-        بيانات الأسعار والتحليلات تعمل بصورة مستقلة.
-      </p>`;
+    list.innerHTML = `<p>${t("newsUnavailable")}</p>`;
   } finally {
     newsBusy = false;
   }
 }
 
-/* الرسم البياني */
+/* =====================================
+   CHART
+===================================== */
 
 function initializeChart() {
   const container = document.getElementById("nexoraChart");
 
-  if (!container) {
-    console.error("Chart container not found");
-    return;
-  }
-
-  if (!window.LightweightCharts) {
-    chartStatus.textContent = "تعذر تحميل مكتبة الرسم البياني";
+  if (!container || !window.LightweightCharts) {
+    if (chartStatus) {
+      chartStatus.textContent = t("chartLibraryError");
+    }
     return;
   }
 
@@ -956,15 +1307,18 @@ function initializeChart() {
 }
 
 async function loadChart() {
-  if (chartBusy || !chart || !candleSeries) return;
+  if (chartBusy || !chart || !candleSeries || !symbolSelect) return;
 
   const asset = assets.find(x => x.symbol === symbolSelect.value);
 
   if (!asset) return;
 
   chartBusy = true;
-  chartStatus.textContent = "جارٍ تحميل بيانات Bybit...";
-  chartMarketType.textContent = asset.name + " — " + asset.type;
+
+  if (chartStatus) chartStatus.textContent = t("chartLoading");
+  if (chartMarketType) {
+    chartMarketType.textContent = asset.name + " — " + asset.type;
+  }
 
   try {
     const path =
@@ -985,34 +1339,41 @@ async function loadChart() {
     })).sort((a,b) => a.time - b.time);
 
     if (!data.length) {
-      throw new Error("No chart data");
+      throw new Error(t("chartNoData"));
     }
 
     candleSeries.setData(data);
     chart.timeScale().fitContent();
 
     const last = data[data.length - 1];
-    chartPrice.textContent = "$" + fmt(last.close);
 
-    chartStatus.textContent =
-      "تم تحميل " + data.length + " شمعة | " +
-      asset.symbol + " | " + asset.type;
+    if (chartPrice) {
+      chartPrice.textContent = "$" + fmt(last.close);
+    }
+
+    if (chartStatus) {
+      chartStatus.textContent =
+        t("chartLoaded") + " " + data.length + " " +
+        t("candles") + " | " + asset.symbol + " | " + asset.type;
+    }
 
   } catch (error) {
-    chartStatus.textContent =
-      "بيانات الشارت غير متاحة لهذه الأداة أو الفترة حالياً.";
-
+    if (chartStatus) {
+      chartStatus.textContent = t("chartUnavailableMessage");
+    }
     console.error(error);
   } finally {
     chartBusy = false;
   }
 }
 
-/* تحديث المنصة */
+/* =====================================
+   PLATFORM UPDATE
+===================================== */
 
 async function loadPlatform() {
-  statusEl.textContent = "جارٍ اكتشاف الأسواق وجلب البيانات...";
-  refreshBtn.disabled = true;
+  if (statusEl) statusEl.textContent = t("discoverLoading");
+  if (refreshBtn) refreshBtn.disabled = true;
 
   try {
     const tradFiAssets = await discoverTradFi();
@@ -1025,11 +1386,14 @@ async function loadPlatform() {
     await renderCards();
     await renderTradingSignals();
 
-    statusEl.textContent =
-      "تم تحديث البيانات والأدوات المتاحة من Bybit";
+    if (statusEl) {
+      statusEl.textContent = t("updatedSuccess");
+    }
 
-    updatedEl.textContent =
-      "آخر تحديث: " + new Date().toLocaleTimeString("ar");
+    if (updatedEl) {
+      updatedEl.textContent =
+        t("lastUpdate") + ": " + localizedTime();
+    }
 
     const missingMetals =
       !tradFiAssets.some(x => x.market === "commodities");
@@ -1039,36 +1403,32 @@ async function loadPlatform() {
 
     const notes = [];
 
-    if (missingMetals) {
-      notes.push("لم يتم العثور على أدوات الذهب والفضة في استجابة Bybit.");
-    }
+    if (missingMetals) notes.push(t("noMetals"));
+    if (missingIndex) notes.push(t("noIndex"));
 
-    if (missingIndex) {
-      notes.push("لم يتم العثور على أداة QQQ المرتبطة بمؤشر Nasdaq 100.");
-    }
+    if (!notes.length) notes.push(t("toolsFound"));
 
-    if (!notes.length) {
-      notes.push("تم اكتشاف الأدوات الإضافية من قائمة Bybit.");
-    }
-
-    marketNote.textContent = notes.join(" ");
+    if (marketNote) marketNote.textContent = notes.join(" ");
 
     await loadChart();
 
   } catch (error) {
-    statusEl.textContent = "تعذر الاتصال ببيانات Bybit";
+    if (statusEl) statusEl.textContent = t("connectionFailed");
 
-    marketNote.textContent =
-      "تحقق من الاتصال بالإنترنت وحاول التحديث لاحقاً.";
+    if (marketNote) {
+      marketNote.textContent = t("connectionHint");
+    }
 
     console.error(error);
 
   } finally {
-    refreshBtn.disabled = false;
+    if (refreshBtn) refreshBtn.disabled = false;
   }
 }
 
-/* أزرار تصنيف السوق */
+/* =====================================
+   MARKET FILTERS
+===================================== */
 
 document.querySelectorAll("[data-market]").forEach(button => {
   button.addEventListener("click",() => {
@@ -1083,7 +1443,9 @@ document.querySelectorAll("[data-market]").forEach(button => {
   });
 });
 
-/* أزرار الفترات الزمنية */
+/* =====================================
+   CHART TIMEFRAME BUTTONS
+===================================== */
 
 document.querySelectorAll("[data-interval]").forEach(button => {
   button.addEventListener("click",() => {
@@ -1098,14 +1460,39 @@ document.querySelectorAll("[data-interval]").forEach(button => {
   });
 });
 
-symbolSelect.addEventListener("change",loadChart);
+if (symbolSelect) {
+  symbolSelect.addEventListener("change",loadChart);
+}
 
-document.getElementById("chartRefresh")
-  .addEventListener("click",loadChart);
+const chartRefreshButton = document.getElementById("chartRefresh");
 
-refreshBtn.addEventListener("click",loadPlatform);
+if (chartRefreshButton) {
+  chartRefreshButton.addEventListener("click",loadChart);
+}
 
-/* تشغيل التطبيق */
+if (refreshBtn) {
+  refreshBtn.addEventListener("click",loadPlatform);
+}
+
+/* =====================================
+   LANGUAGE CHANGE REFRESH
+===================================== */
+
+document.addEventListener("nexora-language-changed",() => {
+  addNexoraPanels();
+  renderWatchlist();
+  renderCards();
+  renderTradingSignals();
+  loadNexoraNews();
+
+  if (marketNote && !marketNote.textContent) {
+    marketNote.textContent = "";
+  }
+});
+
+/* =====================================
+   START
+===================================== */
 
 addNexoraPanels();
 initializeChart();
