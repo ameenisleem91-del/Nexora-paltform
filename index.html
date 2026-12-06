@@ -26,6 +26,260 @@
 
   <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
 
+  <style>
+
+    /* NEXORA PREMIUM INTRO */
+
+    .hero {
+
+      position: relative;
+
+      min-height: 350px;
+
+      display: flex;
+
+      align-items: center;
+
+      overflow: hidden;
+
+      padding: 55px 50px;
+
+      margin: 28px 0 48px;
+
+      border: 1px solid rgba(120,160,255,.13);
+
+      border-radius: 20px;
+
+      background:
+
+        radial-gradient(ellipse at 80% 50%, rgba(44,91,190,.17), transparent 48%),
+
+        linear-gradient(110deg,#090e1b,#101a30 70%,#111a35);
+
+      box-shadow: 0 20px 60px rgba(0,0,0,.2);
+
+    }
+
+    .hero-content {
+
+      position: relative;
+
+      z-index: 2;
+
+      max-width: 700px;
+
+    }
+
+    .hero-eyebrow {
+
+      display: flex;
+
+      align-items: center;
+
+      gap: 12px;
+
+      color: #83caff;
+
+      font-family: Inter,Tajawal,sans-serif;
+
+      font-size: 11px;
+
+      font-weight: 700;
+
+      letter-spacing: 3px;
+
+    }
+
+    .eyebrow-line {
+
+      width: 30px;
+
+      height: 1px;
+
+      background: #69c9ff;
+
+    }
+
+    .hero h1 {
+
+      margin: 28px 0 18px;
+
+      font-family: Inter,Tajawal,sans-serif;
+
+      font-size: clamp(36px,5vw,60px);
+
+      font-weight: 800;
+
+      line-height: 1.2;
+
+      letter-spacing: -1.5px;
+
+    }
+
+    .hero h1 span {
+
+      color: #85caff;
+
+      background: linear-gradient(90deg,#76d7ff,#899cff);
+
+      -webkit-background-clip: text;
+
+      background-clip: text;
+
+      -webkit-text-fill-color: transparent;
+
+    }
+
+    .hero-content > p {
+
+      max-width: 540px;
+
+      color: #aab8d0;
+
+      font-size: 15px;
+
+      line-height: 2;
+
+    }
+
+    .hero-meta {
+
+      display: flex;
+
+      align-items: center;
+
+      gap: 14px;
+
+      flex-wrap: wrap;
+
+      margin-top: 30px;
+
+      color: #9aabc5;
+
+      font-size: 11px;
+
+      letter-spacing: 1px;
+
+    }
+
+    .hero-meta-item {
+
+      display: flex;
+
+      align-items: center;
+
+      gap: 8px;
+
+    }
+
+    .hero-meta-divider {
+
+      width: 1px;
+
+      height: 16px;
+
+      background: rgba(255,255,255,.2);
+
+    }
+
+    .hero-visual {
+
+      position: absolute;
+
+      inset: 0;
+
+      pointer-events: none;
+
+      overflow: hidden;
+
+    }
+
+    .hero-glow {
+
+      position: absolute;
+
+      width: 360px;
+
+      height: 360px;
+
+      left: 8%;
+
+      top: 50%;
+
+      transform: translateY(-50%);
+
+      border-radius: 50%;
+
+      background: rgba(57,110,230,.13);
+
+      filter: blur(100px);
+
+    }
+
+    .hero-core,
+
+    .hero-orbit,
+
+    .hero-floating-card {
+
+      display: none !important;
+
+    }
+
+    .hero .status-dot {
+
+      display: inline-block;
+
+      width: 7px;
+
+      height: 7px;
+
+      border-radius: 50%;
+
+      background: #43d6a0;
+
+      box-shadow: 0 0 10px rgba(67,214,160,.6);
+
+    }
+
+    @media(max-width:760px) {
+
+      .hero {
+
+        min-height: 310px;
+
+        padding: 35px 23px;
+
+        margin-top: 20px;
+
+        border-radius: 15px;
+
+      }
+
+      .hero h1 {
+
+        font-size: 37px;
+
+        letter-spacing: -.8px;
+
+      }
+
+      .hero-content > p {
+
+        font-size: 13px;
+
+      }
+
+      .hero-meta {
+
+        gap: 10px;
+
+      }
+
+    }
+
+  </style>
+
 </head>
 
 <body>
@@ -172,7 +426,7 @@
 
     <!-- HERO -->
 
-    <section class="hero">
+    <section class="hero" id="hero">
 
       <div class="hero-content">
 
@@ -204,7 +458,7 @@
 
             <span class="status-dot"></span>
 
-            <span data-i18n="connecting">جاري الاتصال...</span>
+            <span id="connectionStatus" data-i18n="connecting">جاري الاتصال...</span>
 
           </div>
 
@@ -219,36 +473,6 @@
       <div class="hero-visual">
 
         <div class="hero-glow"></div>
-
-        <div class="hero-orbit orbit-one"></div>
-
-        <div class="hero-orbit orbit-two"></div>
-
-        <div class="hero-orbit orbit-three"></div>
-
-        <div class="hero-core">
-
-          <span>N</span>
-
-          <small>NEXORA</small>
-
-        </div>
-
-        <div class="hero-floating-card floating-one">
-
-          <span>INTELLIGENCE</span>
-
-          <strong>01</strong>
-
-        </div>
-
-        <div class="hero-floating-card floating-two">
-
-          <span>GLOBAL DATA</span>
-
-          <strong>LIVE</strong>
-
-        </div>
 
       </div>
 
