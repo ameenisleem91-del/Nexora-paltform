@@ -12,7 +12,7 @@
 
   const TEXT = {
     ar: {
-      private:"منصة خاصة", overview:"نظرة عامة", markets:"الأسواق", charts:"الرسوم البيانية",
+      private:"privet ameen isleem  ", overview:"نظرة عامة", markets:"الأسواق", charts:"الرسوم البيانية",
       intelligence:"التحليلات الذكية", news:"أخبار السوق", sidebarNote:"بيانات سوق عامة وتحليلات مساعدة لاتخاذ القرار.",
       workspace:"مساحة العمل", connecting:"جارٍ الاتصال", connected:"متصل ببيانات السوق", disconnected:"تعذر الاتصال بالسوق",
       heroEyebrow:"مركز استخبارات الأسواق العالمية", welcome:"مرحباً بك في",
