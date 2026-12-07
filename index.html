@@ -1,541 +1,691 @@
 
-<!doctype html>
+
+<!DOCTYPE html>
+
 <html lang="ar" dir="rtl">
+
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <meta charset="UTF-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <meta name="theme-color" content="#080d18">
-  <meta name="description" content="NEXORA Technologies — Global Market Intelligence">
-  <title>NEXORA Technologies | Global Market Intelligence</title>
+
+  <meta name="description" content="NEXORA Technologies - Global Market Intelligence">
+
+  <title>NEXORA Technologies | Intelligence Platform</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
+
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="/style.css">
 
   <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+
   <script defer src="/app.js"></script>
+
 </head>
 
 <body>
-<div class="app-shell">
 
-  <!-- SIDEBAR -->
-  <aside class="sidebar">
+  <div class="app-shell">
 
-    <a class="brand" href="/" aria-label="NEXORA home">
-      <span class="brand-mark">N</span>
-      <span>
-        <strong>NEXORA</strong>
-        <small>TECHNOLOGIES</small>
-      </span>
-    </a>
+    <!-- SIDEBAR -->
 
-    <div class="private-tag">
-      <span class="live-dot"></span>
-      <span data-i18n="private">منصة خاصة</span>
-    </div>
+    <aside class="sidebar" id="sidebar">
 
-    <nav class="nav-links">
+      <div class="brand">
 
-      <a class="nav-link active" href="#overview">
-        <span>◈</span>
-        <span data-i18n="overview">نظرة عامة</span>
-      </a>
+        <div class="brand-mark">N</div>
 
-      <a class="nav-link" href="#markets">
-        <span>⌁</span>
-        <span data-i18n="markets">الأسواق</span>
-      </a>
+        <div class="brand-info">
 
-      <a class="nav-link" href="#chart-section">
-        <span>▥</span>
-        <span data-i18n="charts">الرسوم البيانية</span>
-      </a>
+          <div class="brand-name">NEXORA</div>
 
-      <a class="nav-link" href="#intelligence">
-        <span>✧</span>
-        <span data-i18n="intelligence">التحليلات الذكية</span>
-      </a>
-
-      <a class="nav-link" href="#news">
-        <span>▤</span>
-        <span data-i18n="news">أخبار السوق</span>
-      </a>
-
-    </nav>
-
-    <div class="sidebar-bottom">
-
-      <div class="sidebar-note">
-        <span class="note-icon">✦</span>
-
-        <strong>NEXORA Intelligence</strong>
-
-        <p data-i18n="sidebarNote">
-          بيانات سوق عامة وتحليلات مساعدة لاتخاذ القرار.
-        </p>
-      </div>
-
-      <div class="owner-line">
-        PRIVATE PLATFORM
-        <br>
-        <b>FOR AMEEN SLEEM</b>
-      </div>
-
-      <div class="version">
-        PRIVATE BUILD · 1.0.0
-      </div>
-
-    </div>
-  </aside>
-
-
-  <!-- MAIN CONTENT -->
-  <main class="main-content" id="overview">
-
-    <!-- TOPBAR -->
-    <header class="topbar">
-
-      <div class="breadcrumb">
-        <span data-i18n="workspace">مساحة العمل</span>
-        <b>/</b>
-        <strong>NEXORA</strong>
-      </div>
-
-      <div class="top-actions">
-
-        <div class="connection" id="connectionStatus">
-          <i class="status-dot"></i>
-          <span data-i18n="connecting">جارٍ الاتصال</span>
-        </div>
-
-        <button
-          class="language-btn"
-          id="languageToggle"
-          type="button">
-          EN
-        </button>
-
-        <button
-          class="icon-btn"
-          id="refreshBtn"
-          type="button"
-          title="Refresh"
-          aria-label="Refresh">
-          ↻
-        </button>
-
-      </div>
-    </header>
-
-
-    <!-- HERO -->
-    <section class="hero">
-
-      <div class="hero-copy">
-
-        <div class="eyebrow">
-          <span class="eyebrow-line"></span>
-          <span data-i18n="heroEyebrow">
-            مركز استخبارات الأسواق العالمية
-          </span>
-        </div>
-
-        <h1>
-          <span data-i18n="welcome">مرحباً بك في</span>
-          <em>NEXORA</em>
-        </h1>
-
-        <p data-i18n="heroText">
-          رؤية أوضح للأسواق. بيانات مباشرة، مؤشرات فنية،
-          ومتابعة منظمة في مساحة عمل واحدة.
-        </p>
-
-        <div class="hero-meta">
-
-          <span class="meta-pulse"></span>
-
-          <span data-i18n="spotOnly">
-            بيانات العملات الرقمية الفورية · Spot فقط
-          </span>
-
-          <span class="meta-divider">|</span>
-
-          <span data-i18n="updated">آخر تحديث</span>
-
-          <b id="lastUpdated">—</b>
+          <div class="brand-subtitle">TECHNOLOGIES</div>
 
         </div>
 
       </div>
 
+      <div class="sidebar-divider"></div>
 
-      <div class="hero-orbit" aria-hidden="true">
+      <div class="sidebar-label" data-i18n="navigation">القائمة الرئيسية</div>
 
-        <div class="orbit orbit-one"></div>
-        <div class="orbit orbit-two"></div>
+      <nav class="navigation">
 
-        <div class="orbit-core">
-          N<span>X</span>
-        </div>
+        <a href="#overview" class="nav-link active">
 
-        <div class="orbit-spark spark-one"></div>
-        <div class="orbit-spark spark-two"></div>
+          <span class="nav-icon">◈</span>
 
-      </div>
+          <span data-i18n="overview">نظرة عامة</span>
 
-    </section>
+        </a>
 
+        <a href="#markets" class="nav-link">
 
-    <!-- MARKET OVERVIEW -->
-    <section class="section-block" id="markets">
+          <span class="nav-icon">⌁</span>
 
-      <div class="section-heading">
+          <span data-i18n="markets">الأسواق</span>
 
-        <div>
-          <div class="eyebrow" data-i18n="liveOverview">
-            نظرة مباشرة
-          </div>
+        </a>
 
-          <h2 data-i18n="marketSnapshot">
-            ملخص السوق
-          </h2>
-        </div>
+        <a href="#analysis" class="nav-link">
 
-        <span class="section-caption" data-i18n="marketSource">
-          المصدر: Bybit Public Spot API
-        </span>
+          <span class="nav-icon">⌗</span>
 
-      </div>
+          <span data-i18n="analysis">التحليل الفني</span>
 
-      <div class="market-grid" id="marketGrid">
+        </a>
 
-        <div class="loading-card">
-          Loading market data…
-        </div>
+        <a href="#news" class="nav-link">
 
-      </div>
+          <span class="nav-icon">◷</span>
 
-    </section>
+          <span data-i18n="news">الأخبار</span>
 
+        </a>
 
-    <!-- CHART AND WATCHLIST -->
-    <section class="workspace-grid" id="chart-section">
+      </nav>
 
-      <!-- CHART -->
-      <div class="panel chart-panel">
+      <div class="sidebar-bottom">
 
-        <div class="panel-header chart-header">
+        <div class="private-card">
+
+          <span class="private-indicator"></span>
 
           <div>
-            <div class="eyebrow" data-i18n="marketChart">
-              مخطط السوق
-            </div>
 
-            <h2 data-i18n="technicalView">
-              التحليل الفني
-            </h2>
-          </div>
+            <strong>PRIVATE PLATFORM</strong>
 
-          <div class="chart-controls">
-
-            <select id="assetSelect" aria-label="Asset">
-              <option value="BTCUSDT">BTC / USDT</option>
-              <option value="ETHUSDT">ETH / USDT</option>
-              <option value="SOLUSDT">SOL / USDT</option>
-            </select>
-
-            <select id="timeframeSelect" aria-label="Timeframe">
-              <option value="1">1m</option>
-              <option value="5">5m</option>
-              <option value="15" selected>15m</option>
-              <option value="30">30m</option>
-              <option value="60">1H</option>
-              <option value="240">4H</option>
-              <option value="D">1D</option>
-              <option value="W">1W</option>
-            </select>
+            <small>Authorized Access Only</small>
 
           </div>
 
         </div>
 
+        <div class="owner-info">
 
-        <div class="chart-asset-row">
+          <span data-i18n="platformOwner">تطوير وإدارة المنصة</span>
+
+          <strong>Ameen Sleem</strong>
+
+        </div>
+
+      </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+      <!-- TOPBAR -->
+
+      <header class="topbar">
+
+        <div class="topbar-left">
+
+          <button class="mobile-menu" id="mobileMenuBtn" aria-label="Menu">
+
+            ☰
+
+          </button>
 
           <div>
-            <strong id="chartAssetName">BTC / USDT</strong>
-            <span id="chartMarketType">SPOT MARKET</span>
-          </div>
 
-          <div class="chart-price-wrap">
-            <strong id="chartCurrentPrice">—</strong>
-            <span id="chartPriceChange">—</span>
-          </div>
+            <div class="page-eyebrow">NEXORA / INTELLIGENCE</div>
 
-        </div>
+            <h1 data-i18n="dashboardTitle">مركز استخبارات الأسواق</h1>
 
-
-        <div class="chart-container" id="chartContainer">
-
-          <div
-            class="chart-placeholder"
-            data-i18n="chartLoading">
-            جارٍ تحميل الرسم البياني…
           </div>
 
         </div>
 
+        <div class="topbar-actions">
 
-        <div class="chart-footer">
+          <div class="connection-status">
 
-          <span data-i18n="chartDisclaimer">
-            الرسم البياني لأغراض المعلومات والتحليل فقط.
-          </span>
+            <span class="status-dot" id="connectionDot"></span>
 
-          <button
-            class="text-button"
-            id="chartRefresh"
-            type="button"
-            data-i18n="refreshChart">
-            تحديث الرسم ↗
+            <span id="connectionStatus" data-i18n="connecting">جاري الاتصال</span>
+
+          </div>
+
+          <button class="icon-button" id="languageBtn" type="button">
+
+            EN
+
+          </button>
+
+          <button class="refresh-button" id="refreshBtn" type="button">
+
+            <span>↻</span>
+
+            <span data-i18n="refresh">تحديث</span>
+
           </button>
 
         </div>
 
-      </div>
+      </header>
 
+      <!-- OVERVIEW -->
 
-      <!-- WATCHLIST -->
-      <div class="panel watchlist-panel">
+      <section id="overview" class="section">
 
-        <div class="panel-header">
+        <div class="section-heading">
 
           <div>
-            <div class="eyebrow" data-i18n="trackedAssets">
-              الأصول المتابعة
+
+            <div class="section-eyebrow">GLOBAL MARKET OVERVIEW</div>
+
+            <h2 data-i18n="marketOverview">نظرة عامة على الأسواق</h2>
+
+            <p data-i18n="marketOverviewDesc">
+
+              متابعة وتحليل بيانات الأسواق المالية العالمية
+
+            </p>
+
+          </div>
+
+          <div class="update-info">
+
+            <span data-i18n="lastUpdate">آخر تحديث</span>
+
+            <strong id="lastUpdated">--:--:--</strong>
+
+          </div>
+
+        </div>
+
+        <!-- MARKET CARDS -->
+
+        <div class="market-grid" id="marketGrid">
+
+          <article class="market-card">
+
+            <div class="card-top">
+
+              <span>BITCOIN</span>
+
+              <span class="asset-symbol">BTC/USDT</span>
+
             </div>
 
-            <h2 data-i18n="watchlist">
-              قائمة المراقبة
-            </h2>
+            <div class="market-price" id="price-BTCUSDT">--</div>
+
+            <div class="market-change neutral" id="change-BTCUSDT">--</div>
+
+          </article>
+
+          <article class="market-card">
+
+            <div class="card-top">
+
+              <span>ETHEREUM</span>
+
+              <span class="asset-symbol">ETH/USDT</span>
+
+            </div>
+
+            <div class="market-price" id="price-ETHUSDT">--</div>
+
+            <div class="market-change neutral" id="change-ETHUSDT">--</div>
+
+          </article>
+
+          <article class="market-card">
+
+            <div class="card-top">
+
+              <span>SOLANA</span>
+
+              <span class="asset-symbol">SOL/USDT</span>
+
+            </div>
+
+            <div class="market-price" id="price-SOLUSDT">--</div>
+
+            <div class="market-change neutral" id="change-SOLUSDT">--</div>
+
+          </article>
+
+          <article class="market-card market-card-highlight">
+
+            <div class="card-top">
+
+              <span data-i18n="marketStatus">حالة السوق</span>
+
+              <span class="live-indicator">LIVE</span>
+
+            </div>
+
+            <div class="market-price" id="marketSentiment">--</div>
+
+            <div class="market-change neutral" id="marketSentimentDesc">
+
+              --
+
+            </div>
+
+          </article>
+
+        </div>
+
+      </section>
+
+      <!-- MARKETS -->
+
+      <section id="markets" class="section">
+
+        <div class="section-heading">
+
+          <div>
+
+            <div class="section-eyebrow">MARKET DATA</div>
+
+            <h2 data-i18n="marketWatch">مراقبة الأسواق</h2>
+
+            <p data-i18n="marketWatchDesc">
+
+              بيانات السوق الفورية المتاحة من Bybit Spot
+
+            </p>
+
           </div>
 
-          <span class="count-pill">03</span>
+          <span class="source-label">SOURCE: BYBIT SPOT</span>
 
         </div>
 
-
-        <div class="watchlist-table-wrap">
-
-          <table>
-
-            <thead>
-              <tr>
-                <th data-i18n="asset">الأصل</th>
-                <th data-i18n="price">السعر</th>
-                <th data-i18n="change24">24 ساعة</th>
-              </tr>
-            </thead>
-
-            <tbody id="watchlistBody">
-              <tr>
-                <td colspan="3">Loading…</td>
-              </tr>
-            </tbody>
-
-          </table>
-
-        </div>
-
-
-        <div class="watchlist-foot">
-          <span class="mini-live"></span>
-
-          <span data-i18n="updatesEvery">
-            تحديث تلقائي كل 15 ثانية
-          </span>
-        </div>
-
-      </div>
-
-    </section>
-
-
-    <!-- INTELLIGENCE -->
-    <section class="section-block" id="intelligence">
-
-      <div class="section-heading">
-
-        <div>
-          <div class="eyebrow" data-i18n="decisionSupport">
-            دعم القرار
-          </div>
-
-          <h2 data-i18n="intelligenceTitle">
-            التحليلات والإشارات
-          </h2>
-        </div>
-
-        <span class="section-caption" data-i18n="indicators">
-          RSI · EMA · MACD · Support / Resistance
-        </span>
-
-      </div>
-
-
-      <div class="intelligence-grid">
-
-        <!-- INDICATORS -->
-        <div class="panel analysis-panel">
+        <div class="panel market-table-panel">
 
           <div class="panel-header">
 
-            <div>
-              <div class="eyebrow" data-i18n="technicalIndicators">
-                المؤشرات الفنية
+            <h3 data-i18n="watchlist">قائمة المراقبة</h3>
+
+            <span class="panel-caption" data-i18n="publicData">
+
+              بيانات عامة
+
+            </span>
+
+          </div>
+
+          <div class="table-wrapper">
+
+            <table class="market-table">
+
+              <thead>
+
+                <tr>
+
+                  <th data-i18n="asset">الأصل</th>
+
+                  <th data-i18n="price">السعر</th>
+
+                  <th data-i18n="change24h">التغير 24 ساعة</th>
+
+                  <th data-i18n="volume">حجم التداول</th>
+
+                  <th data-i18n="status">الحالة</th>
+
+                </tr>
+
+              </thead>
+
+              <tbody id="watchlist">
+
+                <tr>
+
+                  <td colspan="5" class="empty-state" data-i18n="loading">
+
+                    جاري تحميل البيانات...
+
+                  </td>
+
+                </tr>
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- TECHNICAL ANALYSIS -->
+
+      <section id="analysis" class="section">
+
+        <div class="section-heading">
+
+          <div>
+
+            <div class="section-eyebrow">TECHNICAL INTELLIGENCE</div>
+
+            <h2 data-i18n="technicalAnalysis">التحليل الفني</h2>
+
+            <p data-i18n="technicalDesc">
+
+              مؤشرات فنية ومستويات دعم ومقاومة
+
+            </p>
+
+          </div>
+
+          <div class="source-label">RSI · EMA · MACD</div>
+
+        </div>
+
+        <div class="analysis-layout">
+
+          <!-- CHART -->
+
+          <div class="panel chart-panel">
+
+            <div class="panel-header chart-header">
+
+              <div>
+
+                <h3 data-i18n="priceChart">الرسم البياني</h3>
+
+                <span class="panel-caption" id="chartSymbol">BTCUSDT</span>
+
               </div>
 
-              <h3 data-i18n="indicatorSummary">
-                ملخص المؤشرات
-              </h3>
+              <div class="chart-controls">
+
+                <button class="chart-symbol active" data-symbol="BTCUSDT">
+
+                  BTC
+
+                </button>
+
+                <button class="chart-symbol" data-symbol="ETHUSDT">
+
+                  ETH
+
+                </button>
+
+                <button class="chart-symbol" data-symbol="SOLUSDT">
+
+                  SOL
+
+                </button>
+
+              </div>
+
+            </div>
+
+            <div id="chartContainer" class="chart-container">
+
+              <div class="chart-loading" id="chartLoading" data-i18n="loadingChart">
+
+                جاري تحميل الرسم البياني...
+
+              </div>
+
+            </div>
+
+            <div class="chart-footer">
+
+              <span data-i18n="chartSource">المصدر: Bybit Spot</span>
+
+              <span data-i18n="chartInterval">الإطار الزمني: ساعة واحدة</span>
+
             </div>
 
           </div>
 
-          <div id="analysisGrid" class="analysis-grid">
+          <!-- ANALYSIS SUMMARY -->
 
-            <div class="empty-state" data-i18n="analysisLoading">
-              بانتظار بيانات كافية للتحليل…
+          <div class="panel analysis-panel">
+
+            <div class="panel-header">
+
+              <h3 data-i18n="technicalIndicators">المؤشرات الفنية</h3>
+
+              <span class="panel-caption" data-i18n="automatedAnalysis">
+
+                تحليل آلي
+
+              </span>
+
+            </div>
+
+            <div class="analysis-score">
+
+              <div class="score-label" data-i18n="analysisScore">
+
+                درجة التحليل
+
+              </div>
+
+              <div class="score-value" id="analysisScore">--</div>
+
+              <div class="score-description" id="analysisSignal">
+
+                --
+
+              </div>
+
+            </div>
+
+            <div class="indicator-list">
+
+              <div class="indicator-row">
+
+                <span>RSI (14)</span>
+
+                <strong id="rsiValue">--</strong>
+
+              </div>
+
+              <div class="indicator-row">
+
+                <span>EMA 20</span>
+
+                <strong id="ema20Value">--</strong>
+
+              </div>
+
+              <div class="indicator-row">
+
+                <span>EMA 50</span>
+
+                <strong id="ema50Value">--</strong>
+
+              </div>
+
+              <div class="indicator-row">
+
+                <span>MACD</span>
+
+                <strong id="macdValue">--</strong>
+
+              </div>
+
+              <div class="indicator-row">
+
+                <span data-i18n="support">الدعم</span>
+
+                <strong id="supportValue">--</strong>
+
+              </div>
+
+              <div class="indicator-row">
+
+                <span data-i18n="resistance">المقاومة</span>
+
+                <strong id="resistanceValue">--</strong>
+
+              </div>
+
+            </div>
+
+            <div class="analysis-disclaimer" data-i18n="analysisDisclaimer">
+
+              المؤشرات أدوات تحليلية وليست توصيات استثمارية.
+
             </div>
 
           </div>
 
         </div>
 
-
-        <!-- SIGNALS -->
-        <div class="panel signals-panel">
-
-          <div class="panel-header">
-
-            <div>
-              <div class="eyebrow" data-i18n="marketRead">
-                قراءة السوق
-              </div>
-
-              <h3 data-i18n="signals">
-                الإشارات الحالية
-              </h3>
-            </div>
-
-          </div>
-
-          <div id="signalsGrid" class="signals-list">
-
-            <div class="empty-state" data-i18n="signalsLoading">
-              جارٍ تجهيز الإشارات…
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
-
-    </section>
-
-
-    <!-- NEWS AND NXR -->
-    <section class="bottom-grid" id="news">
+      </section>
 
       <!-- NEWS -->
-      <div class="panel news-panel">
 
-        <div class="panel-header">
+      <section id="news" class="section">
+
+        <div class="section-heading">
 
           <div>
-            <div class="eyebrow" data-i18n="aroundTheMarket">
-              حول السوق
-            </div>
 
-            <h2 data-i18n="latestNews">
-              آخر الأخبار
-            </h2>
+            <div class="section-eyebrow">GLOBAL FINANCIAL NEWS</div>
+
+            <h2 data-i18n="financialNews">الأخبار المالية العالمية</h2>
+
+            <p data-i18n="financialNewsDesc">
+
+              متابعة التطورات الاقتصادية والأسواق العالمية
+
+            </p>
+
           </div>
 
-          <span class="section-caption" data-i18n="newsDisclaimer">
-            مصادر خارجية · للمتابعة فقط
+          <div class="news-source">
+
+            <span class="source-dot"></span>
+
+            <span>INVESTING.COM RSS</span>
+
+          </div>
+
+        </div>
+
+        <div class="news-filters" id="newsFilters">
+
+          <button class="news-filter active" data-category="all" data-i18n="allNews">
+
+            جميع الأخبار
+
+          </button>
+
+          <button class="news-filter" data-category="crypto" data-i18n="cryptoNews">
+
+            العملات الرقمية
+
+          </button>
+
+          <button class="news-filter" data-category="forex" data-i18n="forexNews">
+
+            الفوركس
+
+          </button>
+
+          <button class="news-filter" data-category="economy" data-i18n="economyNews">
+
+            الاقتصاد
+
+          </button>
+
+          <button class="news-filter" data-category="commodities" data-i18n="commoditiesNews">
+
+            السلع والذهب
+
+          </button>
+
+          <button class="news-filter" data-category="stocks" data-i18n="stocksNews">
+
+            الأسهم
+
+          </button>
+
+        </div>
+
+        <div class="news-panel panel">
+
+          <div class="panel-header">
+
+            <h3 data-i18n="latestNews">آخر الأخبار</h3>
+
+            <span class="panel-caption" id="newsUpdated">
+
+              --
+
+            </span>
+
+          </div>
+
+          <div id="newsList" class="news-list">
+
+            <div class="empty-state" data-i18n="loadingNews">
+
+              جاري تحميل الأخبار...
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="news-attribution">
+
+          <span data-i18n="newsAttribution">
+
+            الأخبار والمحتوى من Investing.com وفق شروط المصدر.
+
           </span>
 
         </div>
 
+      </section>
 
-        <div id="newsGrid" class="news-list">
+      <!-- FOOTER -->
 
-          <div class="empty-state" data-i18n="newsLoading">
-            جارٍ تحميل الأخبار…
-          </div>
+      <footer class="footer">
+
+        <div class="footer-brand">
+
+          <strong>NEXORA TECHNOLOGIES</strong>
+
+          <span>Global Market Intelligence</span>
 
         </div>
 
-      </div>
+        <div class="footer-center">
 
+          PRIVATE PLATFORM · AMEEN SLEEM
 
-      <!-- NXR -->
-      <div class="panel nxr-panel">
-
-        <div class="nxr-glow"></div>
-
-        <div class="eyebrow">
-          NEXORA ECOSYSTEM
         </div>
 
-        <div class="nxr-symbol">
-          NXR
+        <div class="footer-right">
+
+          <span data-i18n="monitoringOnly">
+
+            منصة مراقبة وتحليل فقط
+
+          </span>
+
         </div>
 
-        <h2 data-i18n="nxrTitle">
-          رؤية مستقبلية
-        </h2>
+      </footer>
 
-        <p data-i18n="nxrText">
-          قسم NXR قيد التطوير. لن يتم عرض سعر أو بيانات
-          للرمز قبل توفر مصدر رسمي موثوق.
-        </p>
+    </main>
 
-        <span class="coming-soon" data-i18n="comingSoon">
-          قريباً
-        </span>
+  </div>
 
-      </div>
-
-    </section>
-
-
-    <!-- FOOTER -->
-    <footer class="footer">
-
-      <div>
-        <strong>NEXORA Technologies</strong>
-        <span> — Global Market Intelligence</span>
-      </div>
-
-      <div class="footer-private">
-        PRIVATE PLATFORM FOR AMEEN SLEEM
-      </div>
-
-      <div data-i18n="footerNote">
-        بيانات عامة للتحليل فقط · لا ينفذ النظام عمليات تداول أو سحب أموال.
-      </div>
-
-    </footer>
-
-  </main>
-
-</div>
 </body>
+
 </html>
