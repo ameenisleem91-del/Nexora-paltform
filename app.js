@@ -1,843 +1,1333 @@
 
 "use strict";
 
+/* =========================================================
+   NEXORA TECHNOLOGIES
+   Global Market Intelligence Platform
+   Private Edition - Ameen Sleem
+
+   Market Data : Bybit Public Spot
+   News        : Server RSS Provider
+   Indicators  : RSI / EMA / MACD
+   Trading     : No automated trading
+   Withdrawals : Not supported
+========================================================= */
+
 (() => {
   const CONFIG = {
     API: "https://api.bybit.com",
     NEWS_API: "/api/news",
+
     REFRESH_INTERVAL: 15000,
     NEWS_REFRESH_INTERVAL: 300000,
-    CANDLE_LIMIT: 200
-  };
 
-  const TEXT = {
-    ar: {
-      private:"privet ameen isleem  ", overview:"نظرة عامة", markets:"الأسواق", charts:"الرسوم البيانية",
-      intelligence:"التحليلات الذكية", news:"أخبار السوق", sidebarNote:"بيانات سوق عامة وتحليلات مساعدة لاتخاذ القرار.",
-      workspace:"مساحة العمل", connecting:"جارٍ الاتصال", connected:"متصل ببيانات السوق", disconnected:"تعذر الاتصال بالسوق",
-      heroEyebrow:"مركز استخبارات الأسواق العالمية", welcome:"مرحباً بك في",
-      heroText:"رؤية أوضح للأسواق. بيانات مباشرة، مؤشرات فنية، ومتابعة منظمة في مساحة عمل واحدة.",
-      spotOnly:"بيانات العملات الرقمية الفورية · Spot فقط", updated:"آخر تحديث", liveOverview:"نظرة مباشرة",
-      marketSnapshot:"ملخص السوق", marketSource:"المصدر: Bybit Public Spot API", marketChart:"مخطط السوق",
-      technicalView:"التحليل الفني", chartLoading:"جارٍ تحميل الرسم البياني…", chartDisclaimer:"الرسم البياني لأغراض المعلومات والتحليل فقط.",
-      refreshChart:"تحديث الرسم ↗", trackedAssets:"الأصول المتابعة", watchlist:"قائمة المراقبة",
-      asset:"الأصل", price:"السعر", change24:"24 ساعة", updatesEvery:"تحديث تلقائي كل 15 ثانية",
-      decisionSupport:"دعم القرار", intelligenceTitle:"التحليلات والإشارات", indicators:"RSI · EMA · MACD · Support / Resistance",
-      technicalIndicators:"المؤشرات الفنية", indicatorSummary:"ملخص المؤشرات", analysisLoading:"بانتظار بيانات كافية للتحليل…",
-      marketRead:"قراءة السوق", signals:"الإشارات الحالية", signalsLoading:"جارٍ تجهيز الإشارات…",
-      aroundTheMarket:"حول السوق", latestNews:"آخر الأخبار", newsDisclaimer:"مصادر خارجية · للمتابعة فقط",
-      newsLoading:"جارٍ تحميل الأخبار…", nxrTitle:"رؤية مستقبلية",
-      nxrText:"قسم NXR قيد التطوير. لن يتم عرض سعر أو بيانات للرمز قبل توفر مصدر رسمي موثوق.",
-      comingSoon:"قريباً", footerNote:"بيانات عامة للتحليل فقط · لا ينفذ النظام عمليات تداول أو سحب أموال.",
-      volume:"حجم التداول 24س", rsi:"مؤشر RSI", ema:"اتجاه EMA", macd:"مؤشر MACD",
-      support:"الدعم التقريبي", resistance:"المقاومة التقريبية", bullish:"إيجابي", bearish:"سلبي",
-      neutral:"محايد", overbought:"تشبع شرائي", oversold:"تشبع بيعي", uptrend:"اتجاه صاعد",
-      downtrend:"اتجاه هابط", mixed:"متداخل", buyPressure:"زخم إيجابي", sellPressure:"زخم سلبي",
-      noNews:"لا تتوفر أخبار حالياً.", newsError:"تعذر تحميل الأخبار حالياً.",
-      noData:"لا توجد بيانات كافية.", unavailable:"غير متاح", chartUnavailable:"تعذر تحميل مكتبة الرسم البياني.",
-      loading:"جارٍ التحميل", priceUnavailable:"السعر غير متاح", analysisOnly:"تحليل معلوماتي وليس توصية استثمارية"
-    },
-    en: {
-      private:"Private platform", overview:"Overview", markets:"Markets", charts:"Charts",
-      intelligence:"Intelligence", news:"Market news", sidebarNote:"Public market data and analytical tools to support decisions.",
-      workspace:"Workspace", connecting:"Connecting", connected:"Market data connected", disconnected:"Market connection unavailable",
-      heroEyebrow:"Global Market Intelligence", welcome:"Welcome to",
-      heroText:"A clearer view of the markets. Live data, technical indicators, and organized monitoring in one workspace.",
-      spotOnly:"Cryptocurrency market data · Spot only", updated:"Last update", liveOverview:"LIVE OVERVIEW",
-      marketSnapshot:"Market snapshot", marketSource:"Source: Bybit Public Spot API", marketChart:"MARKET CHART",
-      technicalView:"Technical analysis", chartLoading:"Loading chart…", chartDisclaimer:"Chart is provided for information and analysis only.",
-      refreshChart:"Refresh chart ↗", trackedAssets:"TRACKED ASSETS", watchlist:"Watchlist",
-      asset:"Asset", price:"Price", change24:"24H", updatesEvery:"Auto-refresh every 15 seconds",
-      decisionSupport:"DECISION SUPPORT", intelligenceTitle:"Analysis & signals", indicators:"RSI · EMA · MACD · Support / Resistance",
-      technicalIndicators:"TECHNICAL INDICATORS", indicatorSummary:"Indicator summary", analysisLoading:"Waiting for sufficient market data…",
-      marketRead:"MARKET READ", signals:"Current signals", signalsLoading:"Preparing signals…",
-      aroundTheMarket:"AROUND THE MARKET", latestNews:"Latest news", newsDisclaimer:"External sources · for monitoring",
-      newsLoading:"Loading news…", nxrTitle:"A future vision",
-      nxrText:"The NXR section is under development. No token price or data will be displayed until an official, trusted source is available.",
-      comingSoon:"COMING SOON", footerNote:"Public data for analysis only · No trading or withdrawals are executed by this platform.",
-      volume:"24H turnover", rsi:"RSI", ema:"EMA trend", macd:"MACD",
-      support:"Approx. support", resistance:"Approx. resistance", bullish:"Bullish", bearish:"Bearish",
-      neutral:"Neutral", overbought:"Overbought", oversold:"Oversold", uptrend:"Uptrend",
-      downtrend:"Downtrend", mixed:"Mixed", buyPressure:"Positive momentum", sellPressure:"Negative momentum",
-      noNews:"No news available at the moment.", newsError:"News could not be loaded.", noData:"Insufficient data.",
-      unavailable:"Unavailable", chartUnavailable:"Chart library unavailable.", loading:"Loading",
-      priceUnavailable:"Price unavailable", analysisOnly:"Informational analysis, not investment advice"
-    }
-  };
+    CATEGORY: "spot",
+    INTERVAL: "60",
+    CANDLE_LIMIT: 100,
 
-  const ASSETS = [
-    { symbol:"BTCUSDT", name:"Bitcoin", short:"BTC", icon:"₿" },
-    { symbol:"ETHUSDT", name:"Ethereum", short:"ETH", icon:"◆" },
-    { symbol:"SOLUSDT", name:"Solana", short:"SOL", icon:"◎" }
-  ];
+    SYMBOLS: [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT",
+      "BNBUSDT",
+      "XRPUSDT",
+      "DOGEUSDT",
+      "ADAUSDT",
+      "LINKUSDT"
+    ],
+
+    FEATURED: [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT"
+    ]
+  };
 
   const state = {
-    language: (() => {
-      try {
-        return localStorage.getItem("nexora-language") === "en" ? "en" : "ar";
-      } catch (_) {
-        return "ar";
-      }
-    })(),
-    tickers: new Map(),
+    language: "ar",
+    tickers: [],
     candles: [],
+    news: [],
+    activeNewsCategory: "all",
+    activeSymbol: "BTCUSDT",
     chart: null,
     candleSeries: null,
-    chartRequest: 0,
-    chartBusy: false,
-    lastAnalysis: null,
-    timer: null,
+    refreshTimer: null,
     newsTimer: null,
-    resizeObserver: null
+    loadingMarket: false,
+    loadingNews: false,
+    chartInitialized: false
   };
 
-  const $ = id => document.getElementById(id);
-  const t = key => TEXT[state.language][key] || key;
+  const TRANSLATIONS = {
+    ar: {
+      navigation: "القائمة الرئيسية",
+      overview: "نظرة عامة",
+      markets: "الأسواق",
+      analysis: "التحليل الفني",
+      news: "الأخبار",
+      platformOwner: "تطوير وإدارة المنصة",
+      dashboardTitle: "مركز استخبارات الأسواق",
+      connecting: "جاري الاتصال",
+      connected: "متصل",
+      disconnected: "غير متصل",
+      refresh: "تحديث",
+      marketOverview: "نظرة عامة على الأسواق",
+      marketOverviewDesc: "متابعة وتحليل بيانات الأسواق المالية العالمية",
+      lastUpdate: "آخر تحديث",
+      marketStatus: "حالة السوق",
+      marketWatch: "مراقبة الأسواق",
+      marketWatchDesc: "بيانات السوق المتاحة من Bybit Spot",
+      watchlist: "قائمة المراقبة",
+      publicData: "بيانات عامة",
+      asset: "الأصل",
+      price: "السعر",
+      change24h: "التغير 24 ساعة",
+      volume: "حجم التداول",
+      status: "الحالة",
+      loading: "جاري تحميل البيانات...",
+      loadingChart: "جاري تحميل الرسم البياني...",
+      technicalAnalysis: "التحليل الفني",
+      technicalDesc: "مؤشرات فنية ومستويات دعم ومقاومة",
+      priceChart: "الرسم البياني",
+      chartSource: "المصدر: Bybit Spot",
+      chartInterval: "الإطار الزمني: ساعة واحدة",
+      technicalIndicators: "المؤشرات الفنية",
+      automatedAnalysis: "تحليل آلي",
+      analysisScore: "درجة التحليل",
+      support: "الدعم",
+      resistance: "المقاومة",
+      analysisDisclaimer: "المؤشرات أدوات تحليلية وليست توصيات استثمارية.",
+      financialNews: "الأخبار المالية العالمية",
+      financialNewsDesc: "متابعة التطورات الاقتصادية والأسواق العالمية",
+      allNews: "جميع الأخبار",
+      cryptoNews: "العملات الرقمية",
+      forexNews: "الفوركس",
+      economyNews: "الاقتصاد",
+      commoditiesNews: "السلع والذهب",
+      stocksNews: "الأسهم",
+      latestNews: "آخر الأخبار",
+      loadingNews: "جاري تحميل الأخبار...",
+      newsAttribution: "الأخبار والمحتوى من Investing.com وفق شروط المصدر.",
+      monitoringOnly: "منصة مراقبة وتحليل فقط",
+      noNews: "لا توجد أخبار متاحة حاليًا",
+      newsUnavailable: "مصدر الأخبار غير متاح حاليًا",
+      bullish: "إشارات إيجابية",
+      bearish: "إشارات سلبية",
+      neutral: "إشارات محايدة",
+      buyPressure: "زخم صاعد",
+      sellPressure: "زخم هابط",
+      marketUnavailable: "بيانات السوق غير متاحة",
+      online: "متصل",
+      offline: "غير متصل",
+      available: "متاح",
+      unavailable: "غير متاح",
+      chartUnavailable: "مكتبة الرسم البياني غير متاحة",
+      noData: "لا توجد بيانات كافية",
+      volumeUnavailable: "غير متاح",
+      sourceError: "تعذر الاتصال بمصدر الأخبار",
+      allMarkets: "السوق متاح",
+      marketUp: "اتجاه إيجابي",
+      marketDown: "اتجاه سلبي"
+    },
 
-  const number = (value, digits = 2) => {
-    const n = Number(value);
-    if (!Number.isFinite(n)) return "—";
-
-    return new Intl.NumberFormat("en-US", {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: digits
-    }).format(n);
-  };
-
-  const money = value => {
-    const n = Number(value);
-    if (!Number.isFinite(n)) return "—";
-
-    const digits = n >= 1000 ? 2 : n >= 1 ? 4 : 6;
-    return "$" + number(n, digits);
-  };
-
-  const signedPercent = value => {
-    const n = Number(value);
-    if (!Number.isFinite(n)) return "—";
-
-    return (n > 0 ? "+" : "") + number(n, 2) + "%";
-  };
-
-  const setStatus = (mode, message) => {
-    const root = $("connectionStatus");
-    if (!root) return;
-
-    const dot = root.querySelector(".status-dot");
-    if (dot) dot.className = "status-dot " + mode;
-
-    const label = root.querySelector("span:last-child");
-    if (label) label.textContent = message;
-  };
-
-  const setUpdated = () => {
-    if ($("lastUpdated")) {
-      $("lastUpdated").textContent = new Date().toLocaleTimeString(
-        state.language === "ar" ? "ar-PS" : "en-US",
-        {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit"
-        }
-      );
+    en: {
+      navigation: "MAIN MENU",
+      overview: "Overview",
+      markets: "Markets",
+      analysis: "Technical Analysis",
+      news: "News",
+      platformOwner: "Platform Management",
+      dashboardTitle: "Global Market Intelligence",
+      connecting: "Connecting",
+      connected: "Connected",
+      disconnected: "Disconnected",
+      refresh: "Refresh",
+      marketOverview: "Global Market Overview",
+      marketOverviewDesc: "Monitor and analyze global financial markets",
+      lastUpdate: "Last Update",
+      marketStatus: "Market Status",
+      marketWatch: "Market Watch",
+      marketWatchDesc: "Available Bybit Spot market data",
+      watchlist: "Watchlist",
+      publicData: "Public Data",
+      asset: "Asset",
+      price: "Price",
+      change24h: "24H Change",
+      volume: "Trading Volume",
+      status: "Status",
+      loading: "Loading market data...",
+      loadingChart: "Loading chart...",
+      technicalAnalysis: "Technical Analysis",
+      technicalDesc: "Technical indicators, support and resistance",
+      priceChart: "Price Chart",
+      chartSource: "Source: Bybit Spot",
+      chartInterval: "Timeframe: 1 Hour",
+      technicalIndicators: "Technical Indicators",
+      automatedAnalysis: "Automated Analysis",
+      analysisScore: "Analysis Score",
+      support: "Support",
+      resistance: "Resistance",
+      analysisDisclaimer: "Indicators are analytical tools, not investment recommendations.",
+      financialNews: "Global Financial News",
+      financialNewsDesc: "Monitor global economic and market developments",
+      allNews: "All News",
+      cryptoNews: "Cryptocurrency",
+      forexNews: "Forex",
+      economyNews: "Economy",
+      commoditiesNews: "Commodities & Gold",
+      stocksNews: "Stocks",
+      latestNews: "Latest News",
+      loadingNews: "Loading news...",
+      newsAttribution: "News and content from Investing.com subject to source terms.",
+      monitoringOnly: "Market monitoring and analysis only",
+      noNews: "No news currently available",
+      newsUnavailable: "News provider is currently unavailable",
+      bullish: "Positive Signals",
+      bearish: "Negative Signals",
+      neutral: "Neutral Signals",
+      buyPressure: "Bullish Momentum",
+      sellPressure: "Bearish Momentum",
+      marketUnavailable: "Market data unavailable",
+      online: "Connected",
+      offline: "Disconnected",
+      available: "Available",
+      unavailable: "Unavailable",
+      chartUnavailable: "Chart library unavailable",
+      noData: "Insufficient data",
+      volumeUnavailable: "Unavailable",
+      sourceError: "Unable to connect to news provider",
+      allMarkets: "Market Available",
+      marketUp: "Positive Trend",
+      marketDown: "Negative Trend"
     }
   };
 
-  function applyLanguage() {
-    document.documentElement.lang = state.language;
-    document.documentElement.dir = state.language === "ar" ? "rtl" : "ltr";
-    document.body.dir = document.documentElement.dir;
+  const $ = (selector, parent = document) =>
+    parent.querySelector(selector);
 
-    document.querySelectorAll("[data-i18n]").forEach(el => {
-      const key = el.getAttribute("data-i18n");
-      if (TEXT[state.language][key]) {
-        el.textContent = TEXT[state.language][key];
+  const $$ = (selector, parent = document) =>
+    [...parent.querySelectorAll(selector)];
+
+  /* =========================================================
+     UTILITIES
+  ========================================================= */
+
+  function t(key) {
+    return TRANSLATIONS[state.language]?.[key] || key;
+  }
+
+  function formatNumber(value, decimals = 2) {
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) return "--";
+
+    return new Intl.NumberFormat(
+      state.language === "ar" ? "en-US" : "en-US",
+      {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: decimals
+      }
+    ).format(number);
+  }
+
+  function formatPrice(value) {
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) return "--";
+
+    let decimals = 2;
+
+    if (number < 1) decimals = 5;
+    if (number < 0.01) decimals = 7;
+    if (number >= 1000) decimals = 2;
+
+    return formatNumber(number, decimals);
+  }
+
+  function formatVolume(value) {
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) return "--";
+
+    if (number >= 1e9) {
+      return `${formatNumber(number / 1e9, 2)}B`;
+    }
+
+    if (number >= 1e6) {
+      return `${formatNumber(number / 1e6, 2)}M`;
+    }
+
+    if (number >= 1e3) {
+      return `${formatNumber(number / 1e3, 2)}K`;
+    }
+
+    return formatNumber(number, 2);
+  }
+
+  function formatTime(date = new Date()) {
+    return date.toLocaleTimeString(
+      state.language === "ar" ? "ar" : "en-US",
+      {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      }
+    );
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(
+      /[&<>"']/g,
+      character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      })[character]
+    );
+  }
+
+  async function fetchJSON(url, options = {}) {
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        Accept: "application/json",
+        ...(options.headers || {})
       }
     });
 
-    if ($("languageToggle")) {
-      $("languageToggle").textContent =
-        state.language === "ar" ? "EN" : "ع";
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
     }
 
-    setStatus(
-      state.tickers.size ? "online" : "",
-      state.tickers.size ? t("connected") : t("connecting")
-    );
+    return response.json();
+  }
+
+  /* =========================================================
+     LANGUAGE
+  ========================================================= */
+
+  function applyLanguage() {
+    const html = document.documentElement;
+
+    html.lang = state.language;
+    html.dir = state.language === "ar" ? "rtl" : "ltr";
+
+    $$("[data-i18n]").forEach(element => {
+      const key = element.dataset.i18n;
+
+      if (TRANSLATIONS[state.language][key]) {
+        element.textContent = t(key);
+      }
+    });
+
+    const languageButton = $("#languageBtn");
+
+    if (languageButton) {
+      languageButton.textContent =
+        state.language === "ar" ? "EN" : "AR";
+    }
 
     renderAll();
+    renderNews();
+    renderAnalysis();
   }
 
-  async function fetchJSON(url, options = {}, timeout = 12000) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeout);
+  function toggleLanguage() {
+    state.language =
+      state.language === "ar" ? "en" : "ar";
 
-    try {
-      const response = await fetch(url, {
-        ...options,
-        signal: controller.signal,
-        cache: "no-store"
-      });
+    applyLanguage();
+  }
 
-      const payload = await response.json();
+  /* =========================================================
+     CONNECTION STATUS
+  ========================================================= */
 
-      if (!response.ok) {
-        throw new Error(payload?.error || `HTTP ${response.status}`);
-      }
+  function setConnectionStatus(connected) {
+    const status = $("#connectionStatus");
+    const container = $(".connection-status");
 
-      return payload;
-    } finally {
-      clearTimeout(timeoutId);
+    if (status) {
+      status.textContent = connected
+        ? t("connected")
+        : t("disconnected");
+    }
+
+    if (container) {
+      container.classList.toggle("offline", !connected);
     }
   }
 
-  async function loadTickers() {
-    const payload = await fetchJSON(
-      `${CONFIG.API}/v5/market/tickers?category=spot`,
-      {},
-      10000
-    );
+  /* =========================================================
+     BYBIT MARKET DATA
+  ========================================================= */
+
+  async function fetchTickers() {
+    const url =
+      `${CONFIG.API}/v5/market/tickers?category=${CONFIG.CATEGORY}`;
+
+    const payload = await fetchJSON(url);
 
     if (
       payload.retCode !== 0 ||
       !Array.isArray(payload.result?.list)
     ) {
-      throw new Error("Bybit ticker response invalid");
+      throw new Error(
+        payload.retMsg || "Invalid Bybit response"
+      );
     }
 
-    const next = new Map();
+    return payload.result.list;
+  }
 
-    for (const asset of ASSETS) {
-      const row = payload.result.list.find(
-        item => item.symbol === asset.symbol
+  function getTicker(symbol) {
+    return state.tickers.find(
+      ticker => ticker.symbol === symbol
+    );
+  }
+
+  async function refreshPlatform() {
+    if (state.loadingMarket) return;
+
+    state.loadingMarket = true;
+
+    try {
+      const tickers = await fetchTickers();
+
+      state.tickers = tickers.filter(ticker =>
+        CONFIG.SYMBOLS.includes(ticker.symbol)
       );
 
-      if (row) next.set(asset.symbol, row);
+      renderAll();
+      setConnectionStatus(true);
+
+      const lastUpdated = $("#lastUpdated");
+
+      if (lastUpdated) {
+        lastUpdated.textContent = formatTime();
+      }
+
+    } catch (error) {
+      console.error("[NEXORA] Market error:", error);
+      setConnectionStatus(false);
+
+    } finally {
+      state.loadingMarket = false;
     }
-
-    if (next.size === 0) {
-      throw new Error("No supported tickers returned");
-    }
-
-    state.tickers = next;
-
-    renderMarket();
-    renderWatchlist();
-
-    setStatus("online", t("connected"));
-    setUpdated();
-
-    return next.size;
   }
 
-  function renderMarket() {
-    const grid = $("marketGrid");
-    if (!grid) return;
+  /* =========================================================
+     MARKET OVERVIEW
+  ========================================================= */
 
-    grid.innerHTML = ASSETS
-      .filter(asset => state.tickers.has(asset.symbol))
-      .map(asset => {
-        const item = state.tickers.get(asset.symbol);
-        const change = Number(item.price24hPcnt) * 100;
-        const cls = change >= 0
-          ? "change-positive"
-          : "change-negative";
+  function renderFeaturedMarkets() {
+    CONFIG.FEATURED.forEach(symbol => {
+      const ticker = getTicker(symbol);
 
-        return `
-          <article class="market-card">
-            <div class="asset-top">
-              <div class="asset-identity">
-                <span class="coin-icon">${asset.icon}</span>
-                <div class="asset-name">
-                  <strong>${asset.name}</strong>
-                  <small>${asset.short} / USDT</small>
-                </div>
-              </div>
-              <span class="asset-tag">SPOT</span>
-            </div>
+      const priceElement = $(`#price-${symbol}`);
+      const changeElement = $(`#change-${symbol}`);
 
-            <div class="asset-price">${money(item.lastPrice)}</div>
+      if (!ticker) {
+        if (priceElement) priceElement.textContent = "--";
+        if (changeElement) changeElement.textContent = "--";
+        return;
+      }
 
-            <div class="asset-bottom">
-              <span>${t("volume")}</span>
-              <b class="${cls}">${signedPercent(change)}</b>
-            </div>
-          </article>
-        `;
-      })
-      .join("") || `<div class="loading-card">${t("noData")}</div>`;
+      const price = Number(ticker.lastPrice);
+      const change = Number(ticker.price24hPcnt) * 100;
 
-    updateChartHeader();
+      if (priceElement) {
+        priceElement.textContent = formatPrice(price);
+      }
+
+      if (changeElement) {
+        changeElement.textContent =
+          `${change >= 0 ? "+" : ""}${formatNumber(change, 2)}%`;
+
+        changeElement.className =
+          `market-change ${
+            change > 0 ? "positive" :
+            change < 0 ? "negative" : "neutral"
+          }`;
+      }
+    });
+
+    renderMarketSentiment();
   }
+
+  function renderMarketSentiment() {
+    const element = $("#marketSentiment");
+    const description = $("#marketSentimentDesc");
+
+    if (!element || !description) return;
+
+    const available = CONFIG.FEATURED
+      .map(symbol => getTicker(symbol))
+      .filter(Boolean);
+
+    if (!available.length) {
+      element.textContent = "--";
+      description.textContent = t("marketUnavailable");
+      return;
+    }
+
+    const positive = available.filter(
+      ticker => Number(ticker.price24hPcnt) > 0
+    ).length;
+
+    const negative = available.filter(
+      ticker => Number(ticker.price24hPcnt) < 0
+    ).length;
+
+    if (positive > negative) {
+      element.textContent = t("bullish");
+      description.textContent = t("marketUp");
+    } else if (negative > positive) {
+      element.textContent = t("bearish");
+      description.textContent = t("marketDown");
+    } else {
+      element.textContent = t("neutral");
+      description.textContent = t("allMarkets");
+    }
+  }
+
+  /* =========================================================
+     WATCHLIST TABLE
+  ========================================================= */
 
   function renderWatchlist() {
-    const body = $("watchlistBody");
-    if (!body) return;
+    const container = $("#watchlist");
 
-    body.innerHTML = ASSETS
-      .filter(asset => state.tickers.has(asset.symbol))
-      .map(asset => {
-        const item = state.tickers.get(asset.symbol);
-        const change = Number(item.price24hPcnt) * 100;
+    if (!container) return;
+
+    if (!state.tickers.length) {
+      container.innerHTML = `
+        <tr>
+          <td colspan="5" class="empty-state">
+            ${escapeHTML(t("marketUnavailable"))}
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    container.innerHTML = CONFIG.SYMBOLS
+      .map(symbol => getTicker(symbol))
+      .filter(Boolean)
+      .map(ticker => {
+        const symbol = ticker.symbol;
+        const change = Number(ticker.price24hPcnt) * 100;
+        const price = Number(ticker.lastPrice);
+        const volume = Number(ticker.turnover24h);
+
+        const changeClass =
+          change > 0 ? "positive-text" :
+          change < 0 ? "negative-text" :
+          "neutral-text";
+
+        const asset = symbol.replace("USDT", "");
 
         return `
           <tr>
             <td>
-              <span class="watch-symbol">
-                <i>${asset.icon}</i>${asset.short}
-              </span>
+              <div class="asset-name">
+                ${escapeHTML(asset)}
+                <small>${escapeHTML(symbol)}</small>
+              </div>
             </td>
-            <td>${money(item.lastPrice)}</td>
-            <td class="${change >= 0 ? "change-positive" : "change-negative"}">
-              ${signedPercent(change)}
+
+            <td class="price-cell">
+              ${escapeHTML(formatPrice(price))}
+            </td>
+
+            <td class="${changeClass}">
+              ${change >= 0 ? "+" : ""}${escapeHTML(formatNumber(change, 2))}%
+            </td>
+
+            <td class="price-cell">
+              ${escapeHTML(formatVolume(volume))}
+            </td>
+
+            <td>
+              <span class="table-status">
+                ${escapeHTML(t("available"))}
+              </span>
             </td>
           </tr>
         `;
       })
-      .join("") || `<tr><td colspan="3">${t("noData")}</td></tr>`;
+      .join("");
   }
 
-  function calculateEMA(values, period) {
-    if (!Array.isArray(values) || values.length < period) {
-      return null;
-    }
+  function renderAll() {
+    renderFeaturedMarkets();
+    renderWatchlist();
+  }
 
-    const k = 2 / (period + 1);
+  /* =========================================================
+     TECHNICAL INDICATORS
+  ========================================================= */
+
+  function calculateEMA(values, period) {
+    if (values.length < period) return null;
+
+    const multiplier = 2 / (period + 1);
 
     let ema = values
       .slice(0, period)
-      .reduce((a, b) => a + b, 0) / period;
+      .reduce((sum, value) => sum + value, 0) / period;
 
     for (let i = period; i < values.length; i++) {
-      ema = values[i] * k + ema * (1 - k);
+      ema =
+        (values[i] - ema) * multiplier + ema;
     }
 
     return ema;
   }
 
   function calculateRSI(values, period = 14) {
-    if (!Array.isArray(values) || values.length <= period) {
-      return null;
-    }
+    if (values.length <= period) return null;
 
     let gains = 0;
     let losses = 0;
 
     for (let i = 1; i <= period; i++) {
-      const diff = values[i] - values[i - 1];
+      const difference = values[i] - values[i - 1];
 
-      if (diff > 0) gains += diff;
-      else losses -= diff;
+      if (difference > 0) gains += difference;
+      else losses += Math.abs(difference);
     }
 
-    let avgGain = gains / period;
-    let avgLoss = losses / period;
+    let averageGain = gains / period;
+    let averageLoss = losses / period;
 
     for (let i = period + 1; i < values.length; i++) {
-      const diff = values[i] - values[i - 1];
+      const difference = values[i] - values[i - 1];
 
-      avgGain = (
-        avgGain * (period - 1) + Math.max(diff, 0)
-      ) / period;
+      const gain = Math.max(difference, 0);
+      const loss = Math.max(-difference, 0);
 
-      avgLoss = (
-        avgLoss * (period - 1) + Math.max(-diff, 0)
-      ) / period;
+      averageGain =
+        (averageGain * (period - 1) + gain) / period;
+
+      averageLoss =
+        (averageLoss * (period - 1) + loss) / period;
     }
 
-    if (avgGain === 0 && avgLoss === 0) return 50;
-    if (avgLoss === 0) return 100;
-    if (avgGain === 0) return 0;
+    if (averageLoss === 0) return 100;
 
-    const rs = avgGain / avgLoss;
+    const rs = averageGain / averageLoss;
+
     return 100 - (100 / (1 + rs));
   }
 
   function calculateMACD(values) {
-    if (!Array.isArray(values) || values.length < 35) {
-      return null;
+    if (values.length < 35) return null;
+
+    const fast = 12;
+    const slow = 26;
+    const signalPeriod = 9;
+
+    const macdLine = [];
+
+    for (let i = slow - 1; i < values.length; i++) {
+      const subset = values.slice(0, i + 1);
+
+      const fastEMA = calculateEMA(subset, fast);
+      const slowEMA = calculateEMA(subset, slow);
+
+      if (fastEMA !== null && slowEMA !== null) {
+        macdLine.push(fastEMA - slowEMA);
+      }
     }
 
-    const ema = (arr, period) => {
-      const out = Array(arr.length).fill(null);
+    if (macdLine.length < signalPeriod) return null;
 
-      if (arr.length < period) return out;
+    const signal = calculateEMA(macdLine, signalPeriod);
 
-      const k = 2 / (period + 1);
-
-      let current = arr
-        .slice(0, period)
-        .reduce((a, b) => a + b, 0) / period;
-
-      out[period - 1] = current;
-
-      for (let i = period; i < arr.length; i++) {
-        current = arr[i] * k + current * (1 - k);
-        out[i] = current;
-      }
-
-      return out;
-    };
-
-    const fast = ema(values, 12);
-    const slow = ema(values, 26);
-
-    const line = values.map((_, i) => {
-      if (fast[i] == null || slow[i] == null) return null;
-      return fast[i] - slow[i];
-    });
-
-    const valid = line.filter(value => value != null);
-
-    if (valid.length < 9) return null;
-
-    const signalValid = ema(valid, 9);
-
-    const macd = valid[valid.length - 1];
-    const signal = signalValid[signalValid.length - 1];
+    const macd = macdLine[macdLine.length - 1];
 
     return {
       macd,
       signal,
-      histogram: macd - signal
+      histogram: signal === null ? null : macd - signal
     };
   }
 
-  function analyze(candles) {
+  function calculateSupportResistance(candles) {
+    if (candles.length < 10) {
+      return { support: null, resistance: null };
+    }
+
+    const recent = candles.slice(-30);
+
+    const lows = recent.map(candle => candle.low);
+    const highs = recent.map(candle => candle.high);
+
+    return {
+      support: Math.min(...lows),
+      resistance: Math.max(...highs)
+    };
+  }
+
+  function calculateAnalysis(candles) {
     if (!candles || candles.length < 50) return null;
 
-    const closes = candles.map(c => c.close);
-    const current = closes[closes.length - 1];
+    const closes = candles.map(candle => candle.close);
 
-    const rsi = calculateRSI(closes);
+    const rsi = calculateRSI(closes, 14);
     const ema20 = calculateEMA(closes, 20);
     const ema50 = calculateEMA(closes, 50);
     const macd = calculateMACD(closes);
 
+    const levels = calculateSupportResistance(candles);
+
     if (
-      rsi == null ||
-      ema20 == null ||
-      ema50 == null ||
-      macd == null
+      rsi === null ||
+      ema20 === null ||
+      ema50 === null ||
+      !macd
     ) {
       return null;
     }
 
-    const sample = candles.slice(-50);
-    const support = Math.min(...sample.map(c => c.low));
-    const resistance = Math.max(...sample.map(c => c.high));
+    const currentPrice = closes[closes.length - 1];
+
+    let score = 50;
+
+    if (currentPrice > ema20) score += 10;
+    else score -= 10;
+
+    if (ema20 > ema50) score += 15;
+    else score -= 15;
+
+    if (macd.histogram > 0) score += 10;
+    else if (macd.histogram < 0) score -= 10;
+
+    if (rsi > 50 && rsi < 70) score += 10;
+    else if (rsi < 50 && rsi > 30) score -= 10;
+
+    if (rsi >= 70) score -= 5;
+    if (rsi <= 30) score += 5;
+
+    score = Math.max(0, Math.min(100, score));
+
+    let signal = "neutral";
+
+    if (score >= 65) signal = "bullish";
+    if (score <= 35) signal = "bearish";
 
     return {
-      current,
       rsi,
       ema20,
       ema50,
       macd,
-      support,
-      resistance
+      support: levels.support,
+      resistance: levels.resistance,
+      score,
+      signal
     };
   }
 
   function renderAnalysis() {
-    const grid = $("analysisGrid");
-    const signals = $("signalsGrid");
+    const analysis = calculateAnalysis(state.candles);
 
-    if (!grid || !signals) return;
+    if (!analysis) {
+      const ids = [
+        "analysisScore",
+        "analysisSignal",
+        "rsiValue",
+        "ema20Value",
+        "ema50Value",
+        "macdValue",
+        "supportValue",
+        "resistanceValue"
+      ];
 
-    const a = state.lastAnalysis;
+      ids.forEach(id => {
+        const element = $(`#${id}`);
+        if (element) {
+          element.textContent =
+            id === "analysisSignal" ? t("noData") : "--";
+        }
+      });
 
-    if (!a) {
-      grid.innerHTML = `<div class="empty-state">${t("noData")}</div>`;
-      signals.innerHTML = `<div class="empty-state">${t("noData")}</div>`;
       return;
     }
 
-    const rsiLabel = a.rsi >= 70
-      ? t("overbought")
-      : a.rsi <= 30
-        ? t("oversold")
-        : t("neutral");
+    $("#analysisScore").textContent =
+      `${analysis.score}/100`;
 
-    const emaLabel =
-      a.current > a.ema20 && a.ema20 > a.ema50
-        ? t("uptrend")
-        : a.current < a.ema20 && a.ema20 < a.ema50
-          ? t("downtrend")
-          : t("mixed");
+    $("#analysisSignal").textContent =
+      analysis.signal === "bullish"
+        ? t("bullish")
+        : analysis.signal === "bearish"
+          ? t("bearish")
+          : t("neutral");
 
-    const macdLabel = a.macd.histogram > 0
-      ? t("buyPressure")
-      : a.macd.histogram < 0
-        ? t("sellPressure")
-        : t("neutral");
+    $("#rsiValue").textContent =
+      formatNumber(analysis.rsi, 2);
 
-    grid.innerHTML = [
-      [t("rsi"), number(a.rsi, 1), rsiLabel],
-      [t("ema"), emaLabel, `${money(a.ema20)} / ${money(a.ema50)}`],
-      [t("macd"), number(a.macd.histogram, 5), macdLabel],
-      [t("support"), money(a.support), t("analysisOnly")],
-      [t("resistance"), money(a.resistance), t("analysisOnly")]
-    ].map(([label, value, note]) => `
-      <div class="metric-card">
-        <span>${label}</span>
-        <strong>${value}</strong>
-        <small>${note}</small>
-      </div>
-    `).join("");
+    $("#ema20Value").textContent =
+      formatPrice(analysis.ema20);
 
-    const items = [
-      [
-        t("rsi"),
-        rsiLabel,
-        a.rsi >= 70
-          ? "signal-bear"
-          : a.rsi <= 30
-            ? "signal-bull"
-            : "signal-neutral"
-      ],
-      [
-        t("ema"),
-        emaLabel,
-        emaLabel === t("uptrend")
-          ? "signal-bull"
-          : emaLabel === t("downtrend")
-            ? "signal-bear"
-            : "signal-neutral"
-      ],
-      [
-        t("macd"),
-        macdLabel,
-        a.macd.histogram > 0
-          ? "signal-bull"
-          : a.macd.histogram < 0
-            ? "signal-bear"
-            : "signal-neutral"
-      ]
-    ];
+    $("#ema50Value").textContent =
+      formatPrice(analysis.ema50);
 
-    signals.innerHTML = items.map(([label, value, cls]) => `
-      <div class="signal-item">
-        <span>${label}</span>
-        <b class="${cls}">${value}</b>
-      </div>
-    `).join("");
-  }
+    $("#macdValue").textContent =
+      formatNumber(analysis.macd.macd, 4);
 
-  function updateChartHeader() {
-    const symbol = $("assetSelect")?.value || "BTCUSDT";
-    const asset = ASSETS.find(a => a.symbol === symbol) || ASSETS[0];
-    const ticker = state.tickers.get(symbol);
+    $("#supportValue").textContent =
+      formatPrice(analysis.support);
 
-    if ($("chartAssetName")) {
-      $("chartAssetName").textContent = `${asset.short} / USDT`;
-    }
+    $("#resistanceValue").textContent =
+      formatPrice(analysis.resistance);
 
-    if ($("chartMarketType")) {
-      $("chartMarketType").textContent = "SPOT MARKET";
-    }
+    const signalElement = $("#analysisSignal");
 
-    if ($("chartCurrentPrice")) {
-      $("chartCurrentPrice").textContent =
-        ticker ? money(ticker.lastPrice) : "—";
-    }
-
-    if ($("chartPriceChange")) {
-      const change = ticker
-        ? Number(ticker.price24hPcnt) * 100
-        : NaN;
-
-      $("chartPriceChange").textContent =
-        Number.isFinite(change) ? signedPercent(change) : "—";
-
-      $("chartPriceChange").className =
-        change >= 0 ? "change-positive" : "change-negative";
+    if (signalElement) {
+      signalElement.style.color =
+        analysis.signal === "bullish"
+          ? "var(--green)"
+          : analysis.signal === "bearish"
+            ? "var(--red)"
+            : "var(--muted)";
     }
   }
 
-  function createChart() {
-    const container = $("chartContainer");
+  /* =========================================================
+     CHART
+  ========================================================= */
 
-    if (!container || !window.LightweightCharts) {
-      if (container) {
-        container.innerHTML =
-          `<div class="chart-placeholder">${t("chartUnavailable")}</div>`;
-      }
+  function initializeChart() {
+    const container = $("#chartContainer");
+
+    if (!container) return false;
+
+    if (!window.LightweightCharts) {
+      showChartError(t("chartUnavailable"));
       return false;
     }
 
-    if (state.chart) state.chart.remove();
+    try {
+      container.innerHTML = "";
 
-    if (state.resizeObserver) {
-      state.resizeObserver.disconnect();
-      state.resizeObserver = null;
-    }
+      state.chart = LightweightCharts.createChart(
+        container,
+        {
+          width: container.clientWidth,
+          height: container.clientHeight,
 
-    container.innerHTML = "";
+          layout: {
+            background: {
+              color: "#0d1726"
+            },
+            textColor: "#94a5bf",
+            fontFamily: "Inter, sans-serif"
+          },
 
-    state.chart = LightweightCharts.createChart(container, {
-      width: container.clientWidth,
-      height: container.clientHeight,
+          grid: {
+            vertLines: {
+              color: "rgba(151,174,211,0.07)"
+            },
+            horzLines: {
+              color: "rgba(151,174,211,0.07)"
+            }
+          },
 
-      layout: {
-        background: {
-          type: "solid",
-          color: "#101827"
-        },
-        textColor: "#899bb3",
-        fontFamily: "Inter, sans-serif"
-      },
+          rightPriceScale: {
+            borderColor: "rgba(151,174,211,0.15)"
+          },
 
-      grid: {
-        vertLines: { color: "rgba(151,177,214,.07)" },
-        horzLines: { color: "rgba(151,177,214,.07)" }
-      },
+          timeScale: {
+            borderColor: "rgba(151,174,211,0.15)",
+            timeVisible: true,
+            secondsVisible: false
+          },
 
-      rightPriceScale: {
-        borderColor: "rgba(151,177,214,.14)"
-      },
+          crosshair: {
+            mode: 0
+          },
 
-      timeScale: {
-        borderColor: "rgba(151,177,214,.14)",
-        timeVisible: true,
-        secondsVisible: false
-      },
+          handleScroll: true,
+          handleScale: true
+        }
+      );
 
-      crosshair: {
-        mode: LightweightCharts.CrosshairMode.Normal
-      }
-    });
+      state.candleSeries =
+        state.chart.addCandlestickSeries({
+          upColor: "#21c995",
+          downColor: "#f06c7a",
+          borderUpColor: "#21c995",
+          borderDownColor: "#f06c7a",
+          wickUpColor: "#21c995",
+          wickDownColor: "#f06c7a"
+        });
 
-    state.candleSeries = state.chart.addCandlestickSeries({
-      upColor: "#31d6a0",
-      downColor: "#ff6f83",
-      borderUpColor: "#31d6a0",
-      borderDownColor: "#ff6f83",
-      wickUpColor: "#31d6a0",
-      wickDownColor: "#ff6f83"
-    });
+      state.chartInitialized = true;
 
-    if (window.ResizeObserver) {
-      state.resizeObserver = new ResizeObserver(() => {
-        if (state.chart && container.clientWidth) {
+      if (typeof ResizeObserver !== "undefined") {
+        const observer = new ResizeObserver(() => {
+          if (!state.chart || !container.clientWidth) return;
+
           state.chart.applyOptions({
             width: container.clientWidth,
             height: container.clientHeight
           });
-        }
-      });
+        });
 
-      state.resizeObserver.observe(container);
+        observer.observe(container);
+      }
+
+      return true;
+
+    } catch (error) {
+      console.error("[NEXORA] Chart initialization:", error);
+      showChartError(t("chartUnavailable"));
+      return false;
     }
-
-    return true;
   }
 
-  async function loadChart() {
-    const symbol = $("assetSelect")?.value || "BTCUSDT";
-    const interval = $("timeframeSelect")?.value || "15";
-    const requestId = ++state.chartRequest;
+  function showChartError(message) {
+    const container = $("#chartContainer");
 
-    updateChartHeader();
+    if (!container) return;
 
-    const container = $("chartContainer");
+    container.innerHTML = `
+      <div class="empty-state error-state">
+        ${escapeHTML(message)}
+      </div>
+    `;
+  }
 
-    if (!state.chart && !createChart()) return;
+  async function loadChart(symbol = state.activeSymbol) {
+    state.activeSymbol = symbol;
+
+    const chartSymbol = $("#chartSymbol");
+
+    if (chartSymbol) {
+      chartSymbol.textContent = symbol;
+    }
+
+    const loading = $("#chartLoading");
+
+    if (loading) {
+      loading.style.display = "grid";
+      loading.textContent = t("loadingChart");
+    }
 
     try {
       const url =
-        `${CONFIG.API}/v5/market/kline?category=spot` +
+        `${CONFIG.API}/v5/market/kline` +
+        `?category=${CONFIG.CATEGORY}` +
         `&symbol=${encodeURIComponent(symbol)}` +
-        `&interval=${encodeURIComponent(interval)}` +
+        `&interval=${CONFIG.INTERVAL}` +
         `&limit=${CONFIG.CANDLE_LIMIT}`;
 
-      const payload = await fetchJSON(url, {}, 12000);
-
-      if (requestId !== state.chartRequest) return;
+      const payload = await fetchJSON(url);
 
       if (
         payload.retCode !== 0 ||
         !Array.isArray(payload.result?.list)
       ) {
-        throw new Error("Kline response invalid");
+        throw new Error(
+          payload.retMsg || "Invalid kline response"
+        );
       }
 
-      const rows = payload.result.list.slice().reverse();
+      const candles = payload.result.list
+        .map(item => ({
+          time: Math.floor(Number(item[0]) / 1000),
+          open: Number(item[1]),
+          high: Number(item[2]),
+          low: Number(item[3]),
+          close: Number(item[4])
+        }))
+        .filter(candle =>
+          Number.isFinite(candle.time) &&
+          Number.isFinite(candle.open) &&
+          Number.isFinite(candle.high) &&
+          Number.isFinite(candle.low) &&
+          Number.isFinite(candle.close)
+        )
+        .sort((a, b) => a.time - b.time);
 
-      const candles = rows.map(row => ({
-        time: Math.floor(Number(row[0]) / 1000),
-        open: Number(row[1]),
-        high: Number(row[2]),
-        low: Number(row[3]),
-        close: Number(row[4])
-      })).filter(c =>
-        Number.isFinite(c.time) &&
-        [c.open, c.high, c.low, c.close].every(Number.isFinite)
-      );
+      state.candles = candles;
 
-      if (!candles.length) {
-        throw new Error("No candles");
+      if (!state.chartInitialized) {
+        if (!initializeChart()) return;
       }
-
-      state.candles = candles.length > 1
-        ? candles.slice(0, -1)
-        : candles;
 
       state.candleSeries.setData(candles);
+
       state.chart.timeScale().fitContent();
 
-      state.lastAnalysis = analyze(state.candles);
-
       renderAnalysis();
 
-      if (container) {
-        container.dataset.loaded = "true";
+      if (loading) {
+        loading.style.display = "none";
       }
+
     } catch (error) {
-      if (requestId !== state.chartRequest) return;
+      console.error("[NEXORA] Chart error:", error);
 
-      console.warn("NEXORA chart:", error.message);
-
-      state.lastAnalysis = null;
-      renderAnalysis();
-
-      if (container && !container.dataset.loaded) {
-        container.innerHTML =
-          `<div class="chart-placeholder">${t("noData")}</div>`;
+      if (loading) {
+        loading.style.display = "grid";
+        loading.textContent = t("marketUnavailable");
       }
     }
   }
+
+  /* =========================================================
+     NEWS
+     Expected server response:
+     {
+       "status": "ok",
+       "data": [
+         {
+           "title": "...",
+           "url": "https://...",
+           "description": "...",
+           "publishedAt": "...",
+           "category": "crypto",
+           "source": "Investing.com"
+         }
+       ]
+     }
+  ========================================================= */
 
   async function loadNews() {
-    const target = $("newsGrid");
-    if (!target) return;
+    if (state.loadingNews) return;
+
+    state.loadingNews = true;
+
+    const container = $("#newsList");
 
     try {
-      const payload = await fetchJSON(CONFIG.NEWS_API, {}, 14000);
-      const items = Array.isArray(payload.data) ? payload.data : [];
+      const payload = await fetchJSON(CONFIG.NEWS_API, {
+        cache: "no-store"
+      });
 
-      if (!items.length) {
-        target.innerHTML = `<div class="empty-state">${t("noNews")}</div>`;
-        return;
+      if (
+        payload.status !== "ok" ||
+        !Array.isArray(payload.data)
+      ) {
+        throw new Error(
+          payload.message || "News data unavailable"
+        );
       }
 
-      target.innerHTML = items.slice(0, 8).map(item => {
-        const title = escapeHTML(item.title || "");
-        const link = safeURL(item.link);
-        const source = escapeHTML(item.source || "News");
+      state.news = payload.data
+        .filter(item =>
+          item &&
+          typeof item.title === "string" &&
+          typeof item.url === "string" &&
+          /^https?:\/\//i.test(item.url)
+        )
+        .map(item => ({
+          title: item.title,
+          url: item.url,
+          description: item.description || "",
+          publishedAt: item.publishedAt || "",
+          category: normalizeNewsCategory(item.category),
+          source: item.source || "Investing.com"
+        }));
 
-        const date = item.pubDate
-          ? new Date(item.pubDate).toLocaleDateString(
-              state.language === "ar" ? "ar-PS" : "en-US"
-            )
-          : "";
+      renderNews();
 
-        return `
-          <article class="news-item">
-            <a href="${link}" target="_blank" rel="noopener noreferrer">
-              ${title}
-            </a>
-            <div class="news-meta">
-              <span class="news-source">${source}</span>
-              <span>${date}</span>
-            </div>
-          </article>
+      const updated = $("#newsUpdated");
+
+      if (updated) {
+        updated.textContent = formatTime();
+      }
+
+    } catch (error) {
+      console.error("[NEXORA] News error:", error);
+
+      if (container) {
+        container.innerHTML = `
+          <div class="empty-state">
+            ${escapeHTML(t("newsUnavailable"))}
+          </div>
         `;
-      }).join("");
-    } catch (error) {
-      console.warn("NEXORA news:", error.message);
-      target.innerHTML = `<div class="empty-state">${t("newsError")}</div>`;
+      }
+
+    } finally {
+      state.loadingNews = false;
     }
   }
 
-  function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, ch => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    }[ch]));
+  function normalizeNewsCategory(category) {
+    const value = String(category || "").toLowerCase();
+
+    const aliases = {
+      crypto: "crypto",
+      cryptocurrency: "crypto",
+      forex: "forex",
+      currency: "forex",
+      economy: "economy",
+      economic: "economy",
+      commodities: "commodities",
+      gold: "commodities",
+      stocks: "stocks",
+      shares: "stocks"
+    };
+
+    return aliases[value] || "economy";
   }
 
-  function safeURL(value) {
-    try {
-      const url = new URL(value);
+  function formatNewsDate(value) {
+    if (!value) return "--";
 
-      return ["https:", "http:"].includes(url.protocol)
-        ? escapeHTML(url.href)
-        : "#";
-    } catch (_) {
-      return "#";
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return "--";
     }
+
+    return date.toLocaleString(
+      state.language === "ar" ? "ar" : "en-US",
+      {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      }
+    );
   }
 
-  async function refreshPlatform() {
-    try {
-      await loadTickers();
-    } catch (error) {
-      console.warn("NEXORA market:", error.message);
-      setStatus("offline", t("disconnected"));
+  function getNewsCategoryLabel(category) {
+    const labels = {
+      crypto: "cryptoNews",
+      forex: "forexNews",
+      economy: "economyNews",
+      commodities: "commoditiesNews",
+      stocks: "stocksNews"
+    };
+
+    return t(labels[category] || "economyNews");
+  }
+
+  function renderNews() {
+    const container = $("#newsList");
+
+    if (!container) return;
+
+    const filtered = state.news.filter(item =>
+      state.activeNewsCategory === "all" ||
+      item.category === state.activeNewsCategory
+    );
+
+    if (!filtered.length) {
+      container.innerHTML = `
+        <div class="empty-state">
+          ${escapeHTML(
+            state.news.length
+              ? t("noNews")
+              : t("newsUnavailable")
+          )}
+        </div>
+      `;
+      return;
     }
+
+    container.innerHTML = filtered
+      .map(item => `
+        <article class="news-item">
+
+          <div class="news-time">
+            ${escapeHTML(formatNewsDate(item.publishedAt))}
+          </div>
+
+          <div class="news-content">
+
+            <span class="news-category">
+              ${escapeHTML(getNewsCategoryLabel(item.category))}
+              · ${escapeHTML(item.source)}
+            </span>
+
+            <a
+              class="news-title"
+              href="${escapeHTML(item.url)}"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              ${escapeHTML(item.title)}
+            </a>
+
+            ${
+              item.description
+                ? `<p class="news-description">
+                    ${escapeHTML(item.description)}
+                  </p>`
+                : ""
+            }
+
+          </div>
+
+        </article>
+      `)
+      .join("");
   }
 
-  function initializeControls() {
-    $("languageToggle")?.addEventListener("click", () => {
-      state.language = state.language === "ar" ? "en" : "ar";
+  function selectNewsCategory(category) {
+    state.activeNewsCategory = category;
 
-      try {
-        localStorage.setItem("nexora-language", state.language);
-      } catch (_) {}
-
-      applyLanguage();
+    $$(".news-filter").forEach(button => {
+      button.classList.toggle(
+        "active",
+        button.dataset.category === category
+      );
     });
 
-    $("refreshBtn")?.addEventListener("click", () => {
-      refreshPlatform();
-      loadChart();
-      loadNews();
+    renderNews();
+  }
+
+  /* =========================================================
+     USER INTERACTIONS
+  ========================================================= */
+
+  function setupLanguageButton() {
+    $("#languageBtn")?.addEventListener(
+      "click",
+      toggleLanguage
+    );
+  }
+
+  function setupRefreshButton() {
+    $("#refreshBtn")?.addEventListener("click", async () => {
+      const button = $("#refreshBtn");
+
+      if (button) {
+        button.disabled = true;
+        button.style.opacity = "0.65";
+      }
+
+      await Promise.allSettled([
+        refreshPlatform(),
+        loadChart(),
+        loadNews()
+      ]);
+
+      if (button) {
+        button.disabled = false;
+        button.style.opacity = "1";
+      }
     });
+  }
 
-    $("chartRefresh")?.addEventListener("click", loadChart);
-    $("assetSelect")?.addEventListener("change", loadChart);
-    $("timeframeSelect")?.addEventListener("change", loadChart);
+  function setupChartButtons() {
+    $$(".chart-symbol").forEach(button => {
+      button.addEventListener("click", async () => {
+        const symbol = button.dataset.symbol;
 
-    document.querySelectorAll(".nav-link").forEach(link => {
-      link.addEventListener("click", () => {
-        document.querySelectorAll(".nav-link").forEach(item => {
-          item.classList.remove("active");
-        });
+        if (!symbol) return;
 
-        link.classList.add("active");
+        $$(".chart-symbol").forEach(item =>
+          item.classList.remove("active")
+        );
+
+        button.classList.add("active");
+
+        await loadChart(symbol);
       });
     });
   }
 
-  function renderAll() {
-    renderMarket();
-    renderWatchlist();
-    renderAnalysis();
-    updateChartHeader();
+  function setupNewsFilters() {
+    $$(".news-filter").forEach(button => {
+      button.addEventListener("click", () => {
+        selectNewsCategory(button.dataset.category);
+      });
+    });
   }
 
+  function setupNavigation() {
+    $$(".nav-link").forEach(link => {
+      link.addEventListener("click", () => {
+        $$(".nav-link").forEach(item =>
+          item.classList.remove("active")
+        );
+
+        link.classList.add("active");
+
+        $("#sidebar")?.classList.remove("open");
+      });
+    });
+  }
+
+  function setupMobileMenu() {
+    $("#mobileMenuBtn")?.addEventListener("click", () => {
+      $("#sidebar")?.classList.toggle("open");
+    });
+
+    document.addEventListener("click", event => {
+      const sidebar = $("#sidebar");
+      const button = $("#mobileMenuBtn");
+
+      if (!sidebar || !button) return;
+
+      if (
+        window.innerWidth <= 900 &&
+        !sidebar.contains(event.target) &&
+        !button.contains(event.target)
+      ) {
+        sidebar.classList.remove("open");
+      }
+    });
+  }
+
+  /* =========================================================
+     AUTO REFRESH
+  ========================================================= */
+
+  function startAutoRefresh() {
+    clearInterval(state.refreshTimer);
+    clearInterval(state.newsTimer);
+
+    state.refreshTimer = setInterval(() => {
+      refreshPlatform();
+    }, CONFIG.REFRESH_INTERVAL);
+
+    state.newsTimer = setInterval(() => {
+      loadNews();
+    }, CONFIG.NEWS_REFRESH_INTERVAL);
+  }
+
+  /* =========================================================
+     INITIALIZATION
+  ========================================================= */
+
   async function initialize() {
+    console.log(
+      "%c NEXORA TECHNOLOGIES ",
+      "background:#102d54;color:#8dbdff;font-size:16px;font-weight:bold;padding:8px;"
+    );
+
+    console.log(
+      "Private Intelligence Platform | Ameen Sleem"
+    );
+
     applyLanguage();
-    initializeControls();
+
+    setupLanguageButton();
+    setupRefreshButton();
+    setupChartButtons();
+    setupNewsFilters();
+    setupNavigation();
+    setupMobileMenu();
 
     await Promise.allSettled([
       refreshPlatform(),
-      loadChart(),
+      loadChart(CONFIG.FEATURED[0]),
       loadNews()
     ]);
 
-    state.timer = setInterval(
-      refreshPlatform,
-      CONFIG.REFRESH_INTERVAL
-    );
-
-    state.newsTimer = setInterval(
-      loadNews,
-      CONFIG.NEWS_REFRESH_INTERVAL
-    );
+    startAutoRefresh();
   }
 
   document.addEventListener(
@@ -845,4 +1335,5 @@
     initialize,
     { once: true }
   );
+
 })();
