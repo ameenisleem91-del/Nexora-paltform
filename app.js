@@ -1,1137 +1,428 @@
-
 "use strict";
 
-/* =====================================================
-   NEXORA TECHNOLOGIES
-   Global Market Intelligence
-   Market Data: Bybit Spot
-   Analysis: RSI / EMA / MACD
-   NXR: Server-connected token data
-   No automated trading or withdrawals
-===================================================== */
-
-const CONFIG = {
-  API: "https://api.bybit.com",
-  NEWS_API: "/api/news",
-  NEXORA_API: "/api/nexora",
-  REFRESH_INTERVAL: 15000,
-  NEWS_REFRESH_INTERVAL: 300000,
-  CANDLE_LIMIT: 200
-};
-
-const ASSETS = [
-  { symbol: "BTCUSDT", name: "Bitcoin", short: "BTC" },
-  { symbol: "ETHUSDT", name: "Ethereum", short: "ETH" },
-  { symbol: "SOLUSDT", name: "Solana", short: "SOL" }
-];
-
-const INTERVALS = [
-  { value: "1", label: "1m" },
-  { value: "5", label: "5m" },
-  { value: "15", label: "15m" },
-  { value: "30", label: "30m" },
-  { value: "60", label: "1H" },
-  { value: "240", label: "4H" },
-  { value: "D", label: "1D" },
-  { value: "W", label: "1W" }
-];
-
-const TEXT = {
-  ar: {
-    private: "نسخة خاصة",
-    heroTitle: "رؤية أوضح للأسواق العالمية",
-    heroSubtitle: "منصة ذكية لمراقبة الأسواق وتحليل البيانات واكتشاف الفرص.",
-    refresh: "تحديث البيانات",
-    connecting: "جاري الاتصال...",
-    connected: "متصل بالبيانات",
-    disconnected: "تعذر الاتصال",
-    marketTitle: "الأسواق الآن",
-    chartTitle: "الرسم البياني والتحليل",
-    selectAsset: "اختر الأصل",
-    currentPrice: "السعر الحالي",
-    marketType: "نوع السوق",
-    watchlistTitle: "قائمة المراقبة",
-    asset: "الأصل",
-    price: "السعر",
-    change: "التغيير",
-    volume: "حجم التداول",
-    marketStatus: "الحالة",
-    disclaimerTitle: "إخلاء المسؤولية",
-    disclaimer: "NEXORA منصة معلومات وتحليل ومراقبة للأسواق. البيانات والتحليلات ليست توصية استثمارية أو ضماناً للنتائج. قرارات التداول مسؤولية المستخدم.",
-    analysisTitle: "التحليل الفني",
-    signalsTitle: "إشارات السوق",
-    newsTitle: "آخر أخبار الأسواق الرقمية",
-    loading: "جاري تحميل البيانات...",
-    unavailable: "البيانات غير متاحة حالياً",
-    live: "مباشر",
-    bullish: "اتجاه إيجابي",
-    bearish: "اتجاه سلبي",
-    neutral: "محايد",
-    buySignal: "زخم صاعد",
-    sellSignal: "زخم هابط",
-    noSignal: "لا توجد إشارة واضحة",
-    support: "الدعم التقريبي",
-    resistance: "المقاومة التقريبية",
-    rsi: "مؤشر RSI",
-    ema: "المتوسطات المتحركة",
-    macd: "مؤشر MACD",
-    updated: "آخر تحديث",
-    newsUnavailable: "الأخبار غير متاحة حالياً",
-    readMore: "اقرأ الخبر",
-    spot: "سوق فوري",
-    noDescription: "لا يوجد وصف متاح",
-    disclaimerShort: "تحليلات آلية مبنية على بيانات تاريخية، وليست توصية تداول.",
-    nexoraComing: "قريباً",
-    nexoraBuy: "عملة NEXORA",
-    market: "السوق",
-    positive: "إيجابي",
-    negative: "سلبي",
-    priceChange: "تغير السعر",
-    tokenUnavailable: "بيانات NXR غير متاحة",
-    marketUnavailable: "بيانات السوق غير متاحة"
-  },
-
-  en: {
-    private: "Private Version",
-    heroTitle: "A Clearer View of Global Markets",
-    heroSubtitle: "An intelligent platform for market monitoring, data analysis and opportunity discovery.",
-    refresh: "Refresh Data",
-    connecting: "Connecting...",
-    connected: "Market data connected",
-    disconnected: "Connection unavailable",
-    marketTitle: "Markets Now",
-    chartTitle: "Chart & Analytics",
-    selectAsset: "Select Asset",
-    currentPrice: "Current Price",
-    marketType: "Market Type",
-    watchlistTitle: "Watchlist",
-    asset: "Asset",
-    price: "Price",
-    change: "Change",
-    volume: "Trading Volume",
-    marketStatus: "Status",
-    disclaimerTitle: "Disclaimer",
-    disclaimer: "NEXORA is a market information, analysis and monitoring platform. Data and analysis are not investment advice or a guarantee of results. Trading decisions remain the user's responsibility.",
-    analysisTitle: "Technical Analysis",
-    signalsTitle: "Market Signals",
-    newsTitle: "Latest Digital Asset News",
-    loading: "Loading data...",
-    unavailable: "Data currently unavailable",
-    live: "Live",
-    bullish: "Positive trend",
-    bearish: "Negative trend",
-    neutral: "Neutral",
-    buySignal: "Bullish momentum",
-    sellSignal: "Bearish momentum",
-    noSignal: "No clear signal",
-    support: "Estimated support",
-    resistance: "Estimated resistance",
-    rsi: "RSI",
-    ema: "Moving averages",
-    macd: "MACD",
-    updated: "Last updated",
-    newsUnavailable: "News currently unavailable",
-    readMore: "Read article",
-    spot: "Spot Market",
-    noDescription: "No description available",
-    disclaimerShort: "Automated analysis based on historical data, not a trading recommendation.",
-    nexoraComing: "Coming Soon",
-    nexoraBuy: "NEXORA Token",
-    market: "Market",
-    positive: "Positive",
-    negative: "Negative",
-    priceChange: "Price Change",
-    tokenUnavailable: "NXR data unavailable",
-    marketUnavailable: "Market data unavailable"
-  }
-};
-
-/* =====================================================
-   STATE
-===================================================== */
-
-const state = {
-  language: localStorage.getItem("nexora_language") || "ar",
-  chartSymbol: "BTCUSDT",
-  chartInterval: "60",
-  tickers: {},
-  candles: [],
-  analysis: null,
-  chart: null,
-  candleSeries: null,
-  chartInitialized: false,
-  lastUpdated: null,
-  news: [],
-  nexora: null,
-  platformBusy: false,
-  chartBusy: false,
-  newsBusy: false
-};
-
-/* =====================================================
-   HELPERS
-===================================================== */
-
-function t(key) {
-  return TEXT[state.language]?.[key] || TEXT.en[key] || key;
-}
-
-function element(id) {
-  return document.getElementById(id);
-}
-
-function formatNumber(value, maximum = 2) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return "--";
-
-  return new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: maximum
-  }).format(number);
-}
-
-function formatPrice(value) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return "--";
-
-  const digits =
-    number >= 1000 ? 2 :
-    number >= 1 ? 4 : 7;
-
-  return "$" + formatNumber(number, digits);
-}
-
-function formatPercent(value) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return "--";
-
-  return (number > 0 ? "+" : "") + number.toFixed(2) + "%";
-}
-
-function formatVolume(value) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return "--";
-
-  if (number >= 1e9) return "$" + (number / 1e9).toFixed(2) + "B";
-  if (number >= 1e6) return "$" + (number / 1e6).toFixed(2) + "M";
-  if (number >= 1e3) return "$" + (number / 1e3).toFixed(2) + "K";
-
-  return "$" + number.toFixed(2);
-}
-
-function safeElement(tag, className, content) {
-  const node = document.createElement(tag);
-
-  if (className) node.className = className;
-  if (content !== undefined) node.textContent = content;
-
-  return node;
-}
-
-function setStatus(message, connected = null) {
-  const container = element("connectionStatus");
-  if (!container) return;
-
-  const label = container.querySelector("span:last-child");
-  const dot = container.querySelector(".status-dot");
-
-  if (label) label.textContent = message;
-
-  if (dot) {
-    dot.style.background =
-      connected === true ? "var(--green)" :
-      connected === false ? "var(--red)" :
-      "var(--muted)";
-  }
-}
-
-function setText(id, value) {
-  const node = element(id);
-  if (node) node.textContent = value;
-}
-
-function setHTML(id, content) {
-  const node = element(id);
-  if (node) node.innerHTML = content;
-}
-
-function safeDate(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "--";
-  return date.toLocaleString(state.language === "ar" ? "ar" : "en");
-}
-
-/* =====================================================
-   LANGUAGE
-===================================================== */
-
-function applyLanguage() {
-  document.documentElement.lang = state.language;
-  document.documentElement.dir =
-    state.language === "ar" ? "rtl" : "ltr";
-
-  document.querySelectorAll("[data-i18n]").forEach(node => {
-    const key = node.dataset.i18n;
-
-    if (TEXT[state.language][key]) {
-      node.textContent = t(key);
-    }
-  });
-
-  const button = element("languageToggle");
-
-  if (button) {
-    button.textContent =
-      state.language === "ar" ? "English" : "العربية";
-  }
-
-  renderAll();
-}
-
-function toggleLanguage() {
-  state.language = state.language === "ar" ? "en" : "ar";
-
-  try {
-    localStorage.setItem("nexora_language", state.language);
-  } catch (error) {
-    console.warn("Language storage unavailable");
-  }
-
-  applyLanguage();
-}
-
-/* =====================================================
-   BYBIT API
-===================================================== */
-
-async function apiGet(path) {
-  const response = await fetch(CONFIG.API + path, {
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-    signal: AbortSignal.timeout(12000)
-  });
-
-  if (!response.ok) {
-    throw new Error("Bybit HTTP " + response.status);
-  }
-
-  const result = await response.json();
-
-  if (result.retCode !== 0) {
-    throw new Error(result.retMsg || "Bybit API error");
-  }
-
-  return result.result;
-}
-
-async function loadTickers() {
-  const result = await apiGet(
-    "/v5/market/tickers?category=spot"
-  );
-
-  const found = {};
-
-  (result.list || []).forEach(item => {
-    if (ASSETS.some(asset => asset.symbol === item.symbol)) {
-      found[item.symbol] = item;
-    }
-  });
-
-  state.tickers = found;
-
-  if (!ASSETS.every(asset => found[asset.symbol])) {
-    throw new Error("Some tickers are missing");
-  }
-
-  state.lastUpdated = new Date();
-
-  return found;
-}
-
-async function getCandles(symbol, interval, limit = CONFIG.CANDLE_LIMIT) {
-  const query = new URLSearchParams({
-    category: "spot",
-    symbol,
-    interval,
-    limit: String(limit)
-  });
-
-  const result = await apiGet(
-    "/v5/market/kline?" + query.toString()
-  );
-
-  return (result.list || [])
-    .map(item => ({
-      time: Math.floor(Number(item[0]) / 1000),
-      open: Number(item[1]),
-      high: Number(item[2]),
-      low: Number(item[3]),
-      close: Number(item[4]),
-      volume: Number(item[5])
-    }))
-    .filter(c =>
-      Number.isFinite(c.time) &&
-      Number.isFinite(c.open) &&
-      Number.isFinite(c.high) &&
-      Number.isFinite(c.low) &&
-      Number.isFinite(c.close)
-    )
-    .sort((a, b) => a.time - b.time)
-    .slice(0, -1);
-}
-
-/* =====================================================
-   TECHNICAL INDICATORS
-===================================================== */
-
-function calculateEMA(values, period) {
-  if (values.length < period) return [];
-
-  const multiplier = 2 / (period + 1);
-
-  let previous = values
-    .slice(0, period)
-    .reduce((sum, value) => sum + value, 0) / period;
-
-  const output = Array(period - 1).fill(null);
-  output.push(previous);
-
-  for (let i = period; i < values.length; i++) {
-    previous =
-      (values[i] - previous) * multiplier + previous;
-
-    output.push(previous);
-  }
-
-  return output;
-}
-
-function calculateRSI(values, period = 14) {
-  if (values.length <= period) return null;
-
-  let gains = 0;
-  let losses = 0;
-
-  for (let i = 1; i <= period; i++) {
-    const change = values[i] - values[i - 1];
-
-    if (change > 0) gains += change;
-    else losses -= change;
-  }
-
-  let averageGain = gains / period;
-  let averageLoss = losses / period;
-
-  for (let i = period + 1; i < values.length; i++) {
-    const change = values[i] - values[i - 1];
-
-    const gain = Math.max(change, 0);
-    const loss = Math.max(-change, 0);
-
-    averageGain =
-      (averageGain * (period - 1) + gain) / period;
-
-    averageLoss =
-      (averageLoss * (period - 1) + loss) / period;
-  }
-
-  if (averageLoss === 0) return 100;
-
-  const rs = averageGain / averageLoss;
-
-  return 100 - 100 / (1 + rs);
-}
-
-function calculateMACD(values) {
-  const fast = calculateEMA(values, 12);
-  const slow = calculateEMA(values, 26);
-
-  if (!fast.length || !slow.length) return null;
-
-  const line = [];
-
-  for (let i = 0; i < values.length; i++) {
-    if (fast[i] !== null && slow[i] !== null) {
-      line.push(fast[i] - slow[i]);
-    }
-  }
-
-  if (line.length < 9) return null;
-
-  const signal = calculateEMA(line, 9);
-
-  const lastLine = line[line.length - 1];
-  const lastSignal = signal[signal.length - 1];
-
-  return {
-    value: lastLine,
-    signal: lastSignal,
-    bullish: lastLine > lastSignal
+(() => {
+  const CONFIG = {
+    API: "https://api.bybit.com",
+    NEWS_API: "/api/news",
+    REFRESH_INTERVAL: 15000,
+    NEWS_REFRESH_INTERVAL: 300000,
+    CANDLE_LIMIT: 200
   };
-}
 
-function calculateAnalysis(candles) {
-  if (!candles || candles.length < 55) return null;
-
-  const closes = candles.map(c => c.close);
-
-  const ema20 = calculateEMA(closes, 20);
-  const ema50 = calculateEMA(closes, 50);
-
-  const rsi = calculateRSI(closes, 14);
-  const macd = calculateMACD(closes);
-
-  const last = closes[closes.length - 1];
-
-  const currentEMA20 = ema20[ema20.length - 1];
-  const currentEMA50 = ema50[ema50.length - 1];
-
-  const support = Math.min(
-    ...candles.slice(-20).map(c => c.low)
-  );
-
-  const resistance = Math.max(
-    ...candles.slice(-20).map(c => c.high)
-  );
-
-  let score = 0;
-
-  if (last > currentEMA20) score++;
-  else score--;
-
-  if (currentEMA20 > currentEMA50) score++;
-  else score--;
-
-  if (rsi > 50) score++;
-  else score--;
-
-  if (macd?.bullish) score++;
-  else if (macd) score--;
-
-  const trend =
-    score >= 2 ? "bullish" :
-    score <= -2 ? "bearish" :
-    "neutral";
-
-  let momentum = "noSignal";
-
-  if (score >= 2) momentum = "buySignal";
-  if (score <= -2) momentum = "sellSignal";
-
-  return {
-    rsi,
-    ema20: currentEMA20,
-    ema50: currentEMA50,
-    macd,
-    support,
-    resistance,
-    trend,
-    momentum,
-    score
+  const TEXT = {
+    ar: {
+      private:"منصة خاصة", overview:"نظرة عامة", markets:"الأسواق", charts:"الرسوم البيانية",
+      intelligence:"التحليلات الذكية", news:"أخبار السوق", sidebarNote:"بيانات سوق عامة وتحليلات مساعدة لاتخاذ القرار.",
+      workspace:"مساحة العمل", connecting:"جارٍ الاتصال", connected:"متصل ببيانات السوق", disconnected:"تعذر الاتصال بالسوق",
+      heroEyebrow:"مركز استخبارات الأسواق العالمية", welcome:"مرحباً بك في",
+      heroText:"رؤية أوضح للأسواق. بيانات مباشرة، مؤشرات فنية، ومتابعة منظمة في مساحة عمل واحدة.",
+      spotOnly:"بيانات العملات الرقمية الفورية · Spot فقط", updated:"آخر تحديث", liveOverview:"نظرة مباشرة",
+      marketSnapshot:"ملخص السوق", marketSource:"المصدر: Bybit Public Spot API", marketChart:"مخطط السوق",
+      technicalView:"التحليل الفني", chartLoading:"جارٍ تحميل الرسم البياني…", chartDisclaimer:"الرسم البياني لأغراض المعلومات والتحليل فقط.",
+      refreshChart:"تحديث الرسم ↗", trackedAssets:"الأصول المتابعة", watchlist:"قائمة المراقبة",
+      asset:"الأصل", price:"السعر", change24:"24 ساعة", updatesEvery:"تحديث تلقائي كل 15 ثانية",
+      decisionSupport:"دعم القرار", intelligenceTitle:"التحليلات والإشارات", indicators:"RSI · EMA · MACD · Support / Resistance",
+      technicalIndicators:"المؤشرات الفنية", indicatorSummary:"ملخص المؤشرات", analysisLoading:"بانتظار بيانات كافية للتحليل…",
+      marketRead:"قراءة السوق", signals:"الإشارات الحالية", signalsLoading:"جارٍ تجهيز الإشارات…",
+      aroundTheMarket:"حول السوق", latestNews:"آخر الأخبار", newsDisclaimer:"مصادر خارجية · للمتابعة فقط",
+      newsLoading:"جارٍ تحميل الأخبار…", nxrTitle:"رؤية مستقبلية",
+      nxrText:"قسم NXR قيد التطوير. لن يتم عرض سعر أو بيانات للرمز قبل توفر مصدر رسمي موثوق.",
+      comingSoon:"قريباً", footerNote:"بيانات عامة للتحليل فقط · لا ينفذ النظام عمليات تداول أو سحب أموال.",
+      volume:"حجم التداول 24س", rsi:"مؤشر RSI", ema:"اتجاه EMA", macd:"مؤشر MACD",
+      support:"الدعم التقريبي", resistance:"المقاومة التقريبية", bullish:"إيجابي", bearish:"سلبي",
+      neutral:"محايد", overbought:"تشبع شرائي", oversold:"تشبع بيعي", uptrend:"اتجاه صاعد",
+      downtrend:"اتجاه هابط", mixed:"متداخل", buyPressure:"زخم إيجابي", sellPressure:"زخم سلبي",
+      noNews:"لا تتوفر أخبار حالياً.", newsError:"تعذر تحميل الأخبار حالياً.",
+      noData:"لا توجد بيانات كافية.", unavailable:"غير متاح", chartUnavailable:"تعذر تحميل مكتبة الرسم البياني.",
+      loading:"جارٍ التحميل", priceUnavailable:"السعر غير متاح", analysisOnly:"تحليل معلوماتي وليس توصية استثمارية"
+    },
+    en: {
+      private:"Private platform", overview:"Overview", markets:"Markets", charts:"Charts",
+      intelligence:"Intelligence", news:"Market news", sidebarNote:"Public market data and analytical tools to support decisions.",
+      workspace:"Workspace", connecting:"Connecting", connected:"Market data connected", disconnected:"Market connection unavailable",
+      heroEyebrow:"Global Market Intelligence", welcome:"Welcome to",
+      heroText:"A clearer view of the markets. Live data, technical indicators, and organized monitoring in one workspace.",
+      spotOnly:"Cryptocurrency market data · Spot only", updated:"Last update", liveOverview:"LIVE OVERVIEW",
+      marketSnapshot:"Market snapshot", marketSource:"Source: Bybit Public Spot API", marketChart:"MARKET CHART",
+      technicalView:"Technical analysis", chartLoading:"Loading chart…", chartDisclaimer:"Chart is provided for information and analysis only.",
+      refreshChart:"Refresh chart ↗", trackedAssets:"TRACKED ASSETS", watchlist:"Watchlist",
+      asset:"Asset", price:"Price", change24:"24H", updatesEvery:"Auto-refresh every 15 seconds",
+      decisionSupport:"DECISION SUPPORT", intelligenceTitle:"Analysis & signals", indicators:"RSI · EMA · MACD · Support / Resistance",
+      technicalIndicators:"TECHNICAL INDICATORS", indicatorSummary:"Indicator summary", analysisLoading:"Waiting for sufficient market data…",
+      marketRead:"MARKET READ", signals:"Current signals", signalsLoading:"Preparing signals…",
+      aroundTheMarket:"AROUND THE MARKET", latestNews:"Latest news", newsDisclaimer:"External sources · for monitoring",
+      newsLoading:"Loading news…", nxrTitle:"A future vision",
+      nxrText:"The NXR section is under development. No token price or data will be displayed until an official, trusted source is available.",
+      comingSoon:"COMING SOON", footerNote:"Public data for analysis only · No trading or withdrawals are executed by this platform.",
+      volume:"24H turnover", rsi:"RSI", ema:"EMA trend", macd:"MACD",
+      support:"Approx. support", resistance:"Approx. resistance", bullish:"Bullish", bearish:"Bearish",
+      neutral:"Neutral", overbought:"Overbought", oversold:"Oversold", uptrend:"Uptrend",
+      downtrend:"Downtrend", mixed:"Mixed", buyPressure:"Positive momentum", sellPressure:"Negative momentum",
+      noNews:"No news available at the moment.", newsError:"News could not be loaded.", noData:"Insufficient data.",
+      unavailable:"Unavailable", chartUnavailable:"Chart library unavailable.", loading:"Loading",
+      priceUnavailable:"Price unavailable", analysisOnly:"Informational analysis, not investment advice"
+    }
   };
-}
 
-/* =====================================================
-   MARKET RENDERING
-===================================================== */
-
-function renderMarket() {
-  const container = element("marketGrid");
-  if (!container) return;
-
-  container.replaceChildren();
-
-  ASSETS.forEach(asset => {
-    const ticker = state.tickers[asset.symbol];
-    if (!ticker) return;
-
-    const price = Number(ticker.lastPrice);
-    const change = Number(ticker.price24hPcnt) * 100;
-
-    const card = safeElement("div", "market-card");
-    const name = safeElement("div", "market-name", asset.name);
-    const symbol = safeElement("span", "market-symbol", asset.short);
-    const current = safeElement("div", "market-price", formatPrice(price));
-
-    const percentage = safeElement(
-      "div",
-      "market-change " + (change >= 0 ? "positive" : "negative"),
-      formatPercent(change)
-    );
-
-    card.append(name, symbol, current, percentage);
-
-    card.addEventListener("click", () => {
-      selectAsset(asset.symbol);
-    });
-
-    container.appendChild(card);
-  });
-
-  renderNexora();
-}
-
-function renderWatchlist() {
-  const container = element("watchlistBody");
-  if (!container) return;
-
-  container.replaceChildren();
-
-  ASSETS.forEach(asset => {
-    const ticker = state.tickers[asset.symbol];
-    if (!ticker) return;
-
-    const row = safeElement("tr");
-
-    const values = [
-      asset.name + " (" + asset.short + ")",
-      formatPrice(ticker.lastPrice),
-      formatPercent(Number(ticker.price24hPcnt) * 100),
-      formatVolume(ticker.turnover24h),
-      t("live")
-    ];
-
-    values.forEach((value, index) => {
-      const cell = safeElement("td", "", value);
-
-      if (index === 2) {
-        cell.className =
-          Number(ticker.price24hPcnt) >= 0 ? "positive" : "negative";
-      }
-
-      row.appendChild(cell);
-    });
-
-    container.appendChild(row);
-  });
-}
-
-/* =====================================================
-   CHART
-===================================================== */
-
-function initializeChart() {
-  const container = element("chartContainer");
-
-  if (!container || !window.LightweightCharts) return false;
-
-  if (state.chartInitialized) return true;
-
-  try {
-    state.chart = LightweightCharts.createChart(container, {
-      width: container.clientWidth,
-      height: 420,
-
-      layout: {
-        background: {
-          color: "transparent"
-        },
-        textColor: "#aab4c5"
-      },
-
-      grid: {
-        vertLines: { color: "rgba(120,140,170,0.08)" },
-        horzLines: { color: "rgba(120,140,170,0.08)" }
-      },
-
-      rightPriceScale: {
-        borderColor: "rgba(120,140,170,0.2)"
-      },
-
-      timeScale: {
-        borderColor: "rgba(120,140,170,0.2)",
-        timeVisible: true,
-        secondsVisible: false
-      },
-
-      crosshair: {
-        mode: 1
-      }
-    });
-
-    if (typeof state.chart.addCandlestickSeries === "function") {
-      state.candleSeries = state.chart.addCandlestickSeries({
-        upColor: "#16c784",
-        downColor: "#ea3943",
-        borderUpColor: "#16c784",
-        borderDownColor: "#ea3943",
-        wickUpColor: "#16c784",
-        wickDownColor: "#ea3943"
-      });
-    } else if (window.LightweightCharts.CandlestickSeries) {
-      state.candleSeries = state.chart.addSeries(
-        LightweightCharts.CandlestickSeries,
-        {
-          upColor: "#16c784",
-          downColor: "#ea3943",
-          borderUpColor: "#16c784",
-          borderDownColor: "#ea3943",
-          wickUpColor: "#16c784",
-          wickDownColor: "#ea3943"
-        }
-      );
-    } else {
-      return false;
-    }
-
-    state.chartInitialized = true;
-
-    window.addEventListener("resize", resizeChart);
-
-    return true;
-
-  } catch (error) {
-    console.error("Chart initialization:", error);
-    return false;
-  }
-}
-
-function resizeChart() {
-  const container = element("chartContainer");
-
-  if (!container || !state.chart) return;
-
-  state.chart.applyOptions({
-    width: container.clientWidth
-  });
-}
-
-async function loadChart() {
-  if (state.chartBusy) return;
-
-  state.chartBusy = true;
-
-  try {
-    const candles = await getCandles(
-      state.chartSymbol,
-      state.chartInterval
-    );
-
-    state.candles = candles;
-    state.analysis = calculateAnalysis(candles);
-
-    const initialized = initializeChart();
-
-    if (initialized && state.candleSeries) {
-      state.candleSeries.setData(candles);
-      state.chart.timeScale().fitContent();
-    }
-
-    renderAnalysis();
-    renderSignals();
-    updateChartSummary();
-
-  } catch (error) {
-    console.error("Chart error:", error);
-  } finally {
-    state.chartBusy = false;
-  }
-}
-
-function selectAsset(symbol) {
-  if (!ASSETS.some(asset => asset.symbol === symbol)) return;
-
-  state.chartSymbol = symbol;
-
-  const select = element("assetSelect");
-  if (select) select.value = symbol;
-
-  loadChart();
-}
-
-function selectInterval(interval) {
-  if (!INTERVALS.some(item => item.value === interval)) return;
-
-  state.chartInterval = interval;
-  loadChart();
-}
-
-/* =====================================================
-   ANALYSIS RENDERING
-===================================================== */
-
-function renderAnalysis() {
-  const container = element("analysisGrid");
-  if (!container) return;
-
-  container.replaceChildren();
-
-  if (!state.analysis) {
-    container.appendChild(
-      safeElement("div", "analysis-empty", t("unavailable"))
-    );
-    return;
-  }
-
-  const data = state.analysis;
-
-  const items = [
-    [t("rsi"), formatNumber(data.rsi)],
-    [t("ema") + " 20", formatPrice(data.ema20)],
-    [t("ema") + " 50", formatPrice(data.ema50)],
-    [t("macd"), data.macd ? formatNumber(data.macd.value, 5) : "--"],
-    [t("support"), formatPrice(data.support)],
-    [t("resistance"), formatPrice(data.resistance)]
+  const ASSETS = [
+    { symbol:"BTCUSDT", name:"Bitcoin", short:"BTC", icon:"₿" },
+    { symbol:"ETHUSDT", name:"Ethereum", short:"ETH", icon:"◆" },
+    { symbol:"SOLUSDT", name:"Solana", short:"SOL", icon:"◎" }
   ];
 
-  items.forEach(([label, value]) => {
-    const card = safeElement("div", "analysis-card");
-    card.append(
-      safeElement("span", "analysis-label", label),
-      safeElement("strong", "analysis-value", value)
-    );
+  const state = {
+    language: (() => {
+      try { return localStorage.getItem("nexora-language") === "en" ? "en" : "ar"; }
+      catch (_) { return "ar"; }
+    })(),
+    tickers: new Map(),
+    candles: [],
+    chart: null,
+    candleSeries: null,
+    chartRequest: 0,
+    chartBusy: false,
+    lastAnalysis: null,
+    timer: null,
+    newsTimer: null
+  };
 
-    container.appendChild(card);
-  });
-}
+  const $ = (id) => document.getElementById(id);
+  const t = (key) => TEXT[state.language][key] || key;
+  const number = (value, digits = 2) => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return "—";
+    return new Intl.NumberFormat(state.language === "ar" ? "en-US" : "en-US", {
+      minimumFractionDigits: 0, maximumFractionDigits: digits
+    }).format(n);
+  };
+  const money = (value) => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return "—";
+    const digits = n >= 1000 ? 2 : n >= 1 ? 4 : 6;
+    return "$" + number(n, digits);
+  };
+  const signedPercent = (value) => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return "—";
+    return (n > 0 ? "+" : "") + number(n, 2) + "%";
+  };
+  const setStatus = (mode, message) => {
+    const root = $("connectionStatus");
+    if (!root) return;
+    const dot = root.querySelector(".status-dot");
+    if (dot) dot.className = "status-dot " + mode;
+    const label = root.querySelector("span:last-child");
+    if (label) label.textContent = message;
+  };
+  const setUpdated = () => {
+    if ($("lastUpdated")) $("lastUpdated").textContent = new Date().toLocaleTimeString(state.language === "ar" ? "ar-PS" : "en-US", {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  };
 
-function renderSignals() {
-  const container = element("signalsGrid");
-  if (!container) return;
-
-  container.replaceChildren();
-
-  if (!state.analysis) {
-    container.appendChild(
-      safeElement("div", "signal-empty", t("unavailable"))
-    );
-    return;
-  }
-
-  const data = state.analysis;
-
-  const trend = safeElement(
-    "div",
-    "signal-card " + data.trend,
-    t(data.trend)
-  );
-
-  const momentum = safeElement(
-    "div",
-    "signal-card " + data.trend,
-    t(data.momentum)
-  );
-
-  const rsiLabel =
-    data.rsi >= 70 ? "RSI: Overbought" :
-    data.rsi <= 30 ? "RSI: Oversold" :
-    "RSI: " + formatNumber(data.rsi);
-
-  container.append(
-    trend,
-    momentum,
-    safeElement("div", "signal-card", rsiLabel)
-  );
-}
-
-function updateChartSummary() {
-  const ticker = state.tickers[state.chartSymbol];
-
-  if (!ticker) return;
-
-  setText("chartAssetName", state.chartSymbol);
-  setText("chartCurrentPrice", formatPrice(ticker.lastPrice));
-
-  setText(
-    "chartPriceChange",
-    formatPercent(Number(ticker.price24hPcnt) * 100)
-  );
-
-  setText("chartMarketType", t("spot"));
-}
-
-/* =====================================================
-   NEWS
-===================================================== */
-
-async function loadNews() {
-  if (state.newsBusy) return;
-
-  state.newsBusy = true;
-
-  try {
-    const response = await fetch(CONFIG.NEWS_API, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(12000)
+  function applyLanguage() {
+    document.documentElement.lang = state.language;
+    document.documentElement.dir = state.language === "ar" ? "rtl" : "ltr";
+    document.body.dir = document.documentElement.dir;
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const key = el.getAttribute("data-i18n");
+      if (TEXT[state.language][key]) el.textContent = TEXT[state.language][key];
     });
-
-    if (!response.ok) throw new Error("News API error");
-
-    const json = await response.json();
-
-    state.news = Array.isArray(json)
-      ? json
-      : Array.isArray(json.data)
-        ? json.data
-        : Array.isArray(json.news)
-          ? json.news
-          : [];
-
-    renderNews();
-
-  } catch (error) {
-    console.warn("News:", error.message);
-
-    const container = element("newsGrid");
-
-    if (container) {
-      container.replaceChildren(
-        safeElement("div", "news-empty", t("newsUnavailable"))
-      );
-    }
-
-  } finally {
-    state.newsBusy = false;
-  }
-}
-
-function renderNews() {
-  const container = element("newsGrid");
-  if (!container) return;
-
-  container.replaceChildren();
-
-  if (!state.news.length) {
-    container.appendChild(
-      safeElement("div", "news-empty", t("newsUnavailable"))
-    );
-    return;
+    if ($("languageToggle")) $("languageToggle").textContent = state.language === "ar" ? "EN" : "ع";
+    setStatus(state.tickers.size ? "online" : "", state.tickers.size ? t("connected") : t("connecting"));
+    renderAll();
   }
 
-  state.news.slice(0, 12).forEach(article => {
-    const card = safeElement("article", "news-card");
-
-    const title = article.title || article.name || "News";
-    const description =
-      article.description ||
-      article.summary ||
-      t("noDescription");
-
-    const heading = safeElement("h3", "news-title", title);
-    const paragraph = safeElement(
-      "p",
-      "news-description",
-      description
-    );
-
-    card.append(heading, paragraph);
-
-    const url = article.url || article.link;
-
-    if (url) {
-      try {
-        const parsed = new URL(url);
-
-        if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-          const link = safeElement("a", "news-link", t("readMore"));
-
-          link.href = parsed.href;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-
-          card.appendChild(link);
-        }
-      } catch (error) {
-        console.warn("Invalid news URL");
+  async function fetchJSON(url, options = {}, timeout = 12000) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeout);
+    try {
+      const response = await fetch(url, {...options, signal:controller.signal, cache:"no-store"});
+      const payload = await response.json();
+      if (!response.ok && !(payload && Array.isArray(payload.data))) {
+        throw new Error(payload?.error || `HTTP ${response.status}`);
       }
+      return payload;
+    } finally {
+      clearTimeout(timeoutId);
     }
+  }
 
-    container.appendChild(card);
-  });
-}
-
-/* =====================================================
-   NEXORA TOKEN
-===================================================== */
-
-async function loadNexora() {
-  try {
-    const response = await fetch(CONFIG.NEXORA_API, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(10000)
-    });
-
-    if (!response.ok) throw new Error("NEXORA API error");
-
-    const json = await response.json();
-
-    if (json.success && json.data) {
-      state.nexora = json.data;
-      renderNexora();
+  async function loadTickers() {
+    const payload = await fetchJSON(`${CONFIG.API}/v5/market/tickers?category=spot`, {}, 10000);
+    if (payload.retCode !== 0 || !Array.isArray(payload.result?.list)) throw new Error("Bybit ticker response invalid");
+    const next = new Map();
+    for (const asset of ASSETS) {
+      const row = payload.result.list.find(item => item.symbol === asset.symbol);
+      if (row) next.set(asset.symbol, row);
     }
-
-  } catch (error) {
-    console.warn("NEXORA:", error.message);
-  }
-}
-
-function renderNexora() {
-  const data = state.nexora;
-
-  if (!data) {
-    setText("nexoraPrice", "--");
-    setText("nexoraChange", "--");
-    setText("nexoraStatus", t("nexoraComing"));
-    return;
-  }
-
-  const price =
-    data.price ??
-    data.currentPrice ??
-    data.usdPrice;
-
-  const change =
-    data.change24h ??
-    data.priceChange24h ??
-    data.change;
-
-  setText("nexoraPrice", price != null ? formatPrice(price) : "--");
-
-  setText(
-    "nexoraChange",
-    change != null ? formatPercent(change) : "--"
-  );
-
-  setText(
-    "nexoraStatus",
-    data.status || t("live")
-  );
-}
-
-/* =====================================================
-   REFRESH PLATFORM
-===================================================== */
-
-async function refreshPlatform() {
-  if (state.platformBusy) return;
-
-  state.platformBusy = true;
-
-  setStatus(t("connecting"));
-
-  const button = element("refreshButton");
-
-  if (button) {
-    button.disabled = true;
-    button.textContent = t("connecting");
-  }
-
-  try {
-    await loadTickers();
-
+    if (next.size === 0) throw new Error("No supported tickers returned");
+    state.tickers = next;
     renderMarket();
     renderWatchlist();
+    setStatus("online", t("connected"));
+    setUpdated();
+    return next.size;
+  }
 
-    setStatus(t("connected"), true);
+  function renderMarket() {
+    const grid = $("marketGrid");
+    if (!grid) return;
+    grid.innerHTML = ASSETS.filter(a => state.tickers.has(a.symbol)).map(asset => {
+      const item = state.tickers.get(asset.symbol);
+      const change = Number(item.price24hPcnt) * 100;
+      const cls = change >= 0 ? "change-positive" : "change-negative";
+      return `<article class="market-card">
+        <div class="asset-top"><div class="asset-identity"><span class="coin-icon">${asset.icon}</span><div class="asset-name"><strong>${asset.name}</strong><small>${asset.short} / USDT</small></div></div><span class="asset-tag">SPOT</span></div>
+        <div class="asset-price">${money(item.lastPrice)}</div>
+        <div class="asset-bottom"><span>${t("volume")}</span><b class="${cls}">${signedPercent(change)}</b></div>
+      </article>`;
+    }).join("") || `<div class="loading-card">${t("noData")}</div>`;
+    updateChartHeader();
+  }
 
-    await loadChart();
+  function renderWatchlist() {
+    const body = $("watchlistBody");
+    if (!body) return;
+    body.innerHTML = ASSETS.filter(a => state.tickers.has(a.symbol)).map(asset => {
+      const item = state.tickers.get(asset.symbol);
+      const change = Number(item.price24hPcnt) * 100;
+      return `<tr><td><span class="watch-symbol"><i>${asset.icon}</i>${asset.short}</span></td><td>${money(item.lastPrice)}</td><td class="${change >= 0 ? "change-positive" : "change-negative"}">${signedPercent(change)}</td></tr>`;
+    }).join("") || `<tr><td colspan="3">${t("noData")}</td></tr>`;
+  }
 
-    setText("lastUpdated", safeDate(state.lastUpdated));
+  function calculateEMA(values, period) {
+    if (!Array.isArray(values) || values.length < period) return null;
+    const k = 2 / (period + 1);
+    let ema = values.slice(0, period).reduce((a,b) => a + b, 0) / period;
+    for (let i = period; i < values.length; i++) ema = values[i] * k + ema * (1 - k);
+    return ema;
+  }
+  function calculateRSI(values, period = 14) {
+    if (!Array.isArray(values) || values.length <= period) return null;
+    let gains = 0, losses = 0;
+    for (let i = 1; i <= period; i++) {
+      const diff = values[i] - values[i - 1];
+      if (diff > 0) gains += diff; else losses -= diff;
+    }
+    let avgGain = gains / period, avgLoss = losses / period;
+    for (let i = period + 1; i < values.length; i++) {
+      const diff = values[i] - values[i - 1];
+      avgGain = (avgGain * (period - 1) + Math.max(diff, 0)) / period;
+      avgLoss = (avgLoss * (period - 1) + Math.max(-diff, 0)) / period;
+    }
+    if (avgGain === 0 && avgLoss === 0) return 50;
+    if (avgLoss === 0) return 100;
+    if (avgGain === 0) return 0;
+    const rs = avgGain / avgLoss;
+    return 100 - (100 / (1 + rs));
+  }
+  function calculateMACD(values) {
+    if (!Array.isArray(values) || values.length < 35) return null;
+    const ema = (arr, period) => {
+      const out = Array(arr.length).fill(null);
+      if (arr.length < period) return out;
+      const k = 2 / (period + 1);
+      let current = arr.slice(0, period).reduce((a,b)=>a+b,0) / period;
+      out[period - 1] = current;
+      for (let i = period; i < arr.length; i++) {
+        current = arr[i] * k + current * (1-k);
+        out[i] = current;
+      }
+      return out;
+    };
+    const fast = ema(values, 12), slow = ema(values, 26);
+    const line = values.map((_,i) => fast[i] == null || slow[i] == null ? null : fast[i] - slow[i]);
+    const valid = line.filter(v => v != null);
+    if (valid.length < 9) return null;
+    const signalValid = ema(valid, 9);
+    const macd = valid[valid.length - 1], signal = signalValid[signalValid.length - 1];
+    return { macd, signal, histogram: macd - signal };
+  }
 
-  } catch (error) {
-    console.error("Platform error:", error);
-    setStatus(t("disconnected"), false);
+  function analyze(candles) {
+    if (!candles || candles.length < 35) return null;
+    const closes = candles.map(c => c.close);
+    const current = closes[closes.length - 1];
+    const rsi = calculateRSI(closes);
+    const ema20 = calculateEMA(closes, 20);
+    const ema50 = calculateEMA(closes, 50);
+    const macd = calculateMACD(closes);
+    const sample = candles.slice(-50);
+    const support = Math.min(...sample.map(c => c.low));
+    const resistance = Math.max(...sample.map(c => c.high));
+    return { current, rsi, ema20, ema50, macd, support, resistance };
+  }
 
-  } finally {
-    state.platformBusy = false;
+  function renderAnalysis() {
+    const grid = $("analysisGrid"), signals = $("signalsGrid");
+    if (!grid || !signals) return;
+    const a = state.lastAnalysis;
+    if (!a) {
+      grid.innerHTML = `<div class="empty-state">${t("noData")}</div>`;
+      signals.innerHTML = `<div class="empty-state">${t("noData")}</div>`;
+      return;
+    }
+    const rsiLabel = a.rsi >= 70 ? t("overbought") : a.rsi <= 30 ? t("oversold") : t("neutral");
+    const emaLabel = a.current > a.ema20 && a.ema20 > a.ema50 ? t("uptrend") : a.current < a.ema20 && a.ema20 < a.ema50 ? t("downtrend") : t("mixed");
+    const macdLabel = a.macd.histogram > 0 ? t("buyPressure") : a.macd.histogram < 0 ? t("sellPressure") : t("neutral");
+    grid.innerHTML = [
+      [t("rsi"), number(a.rsi,1), rsiLabel],
+      [t("ema"), emaLabel, `${money(a.ema20)} / ${money(a.ema50)}`],
+      [t("macd"), number(a.macd.histogram,5), macdLabel],
+      [t("support"), money(a.support), t("analysisOnly")],
+      [t("resistance"), money(a.resistance), t("analysisOnly")]
+    ].map(([label,value,note]) => `<div class="metric-card"><span>${label}</span><strong>${value}</strong><small>${note}</small></div>`).join("");
+    const items = [
+      [t("rsi"), rsiLabel, a.rsi >= 70 ? "signal-bear" : a.rsi <= 30 ? "signal-bull" : "signal-neutral"],
+      [t("ema"), emaLabel, emaLabel === t("uptrend") ? "signal-bull" : emaLabel === t("downtrend") ? "signal-bear" : "signal-neutral"],
+      [t("macd"), macdLabel, a.macd.histogram > 0 ? "signal-bull" : a.macd.histogram < 0 ? "signal-bear" : "signal-neutral"]
+    ];
+    signals.innerHTML = items.map(([label,value,cls]) => `<div class="signal-item"><span>${label}</span><b class="${cls}">${value}</b></div>`).join("");
+  }
 
-    if (button) {
-      button.disabled = false;
-      button.textContent = t("refresh");
+  function updateChartHeader() {
+    const symbol = $("assetSelect")?.value || "BTCUSDT";
+    const asset = ASSETS.find(a => a.symbol === symbol) || ASSETS[0];
+    const ticker = state.tickers.get(symbol);
+    if ($("chartAssetName")) $("chartAssetName").textContent = `${asset.short} / USDT`;
+    if ($("chartMarketType")) $("chartMarketType").textContent = "SPOT MARKET";
+    if ($("chartCurrentPrice")) $("chartCurrentPrice").textContent = ticker ? money(ticker.lastPrice) : "—";
+    if ($("chartPriceChange")) {
+      const change = ticker ? Number(ticker.price24hPcnt) * 100 : NaN;
+      $("chartPriceChange").textContent = Number.isFinite(change) ? signedPercent(change) : "—";
+      $("chartPriceChange").className = change >= 0 ? "change-positive" : "change-negative";
     }
   }
-}
 
-/* =====================================================
-   RENDER ALL
-===================================================== */
-
-function renderAll() {
-  renderMarket();
-  renderWatchlist();
-  renderAnalysis();
-  renderSignals();
-  renderNews();
-  renderNexora();
-  updateChartSummary();
-
-  if (state.lastUpdated) {
-    setText("lastUpdated", safeDate(state.lastUpdated));
-    setStatus(t("connected"), true);
-  } else {
-    setStatus(t("connecting"));
-  }
-}
-
-/* =====================================================
-   EVENT LISTENERS
-===================================================== */
-
-function initializeControls() {
-  const languageButton = element("languageToggle");
-  const refreshButton = element("refreshButton");
-  const assetSelect = element("assetSelect");
-  const intervalSelect = element("intervalSelect");
-
-  if (languageButton) {
-    languageButton.addEventListener("click", toggleLanguage);
-  }
-
-  if (refreshButton) {
-    refreshButton.addEventListener("click", refreshPlatform);
-  }
-
-  if (assetSelect) {
-    assetSelect.addEventListener("change", event => {
-      selectAsset(event.target.value);
+  function createChart() {
+    const container = $("chartContainer");
+    if (!container || !window.LightweightCharts) {
+      if (container) container.innerHTML = `<div class="chart-placeholder">${t("chartUnavailable")}</div>`;
+      return false;
+    }
+    if (state.chart) state.chart.remove();
+    container.innerHTML = "";
+    state.chart = LightweightCharts.createChart(container, {
+      width: container.clientWidth,
+      height: container.clientHeight,
+      layout: { background: { type:"solid", color:"#101827" }, textColor:"#899bb3", fontFamily:"Inter, sans-serif" },
+      grid: { vertLines:{color:"rgba(151,177,214,.07)"}, horzLines:{color:"rgba(151,177,214,.07)"} },
+      rightPriceScale:{borderColor:"rgba(151,177,214,.14)"},
+      timeScale:{borderColor:"rgba(151,177,214,.14)", timeVisible:true, secondsVisible:false},
+      crosshair:{mode:LightweightCharts.CrosshairMode.Normal}
     });
+    state.candleSeries = state.chart.addCandlestickSeries({
+      upColor:"#31d6a0", downColor:"#ff6f83", borderUpColor:"#31d6a0",
+      borderDownColor:"#ff6f83", wickUpColor:"#31d6a0", wickDownColor:"#ff6f83"
+    });
+    if (window.ResizeObserver) {
+      const observer = new ResizeObserver(() => {
+        if (state.chart && container.clientWidth) state.chart.applyOptions({width:container.clientWidth,height:container.clientHeight});
+      });
+      observer.observe(container);
+      state.resizeObserver = observer;
+    }
+    return true;
   }
 
-  if (intervalSelect) {
-    intervalSelect.addEventListener("change", event => {
-      selectInterval(event.target.value);
-    });
+  async function loadChart() {
+    const symbol = $("assetSelect")?.value || "BTCUSDT";
+    const interval = $("timeframeSelect")?.value || "15";
+    const requestId = ++state.chartRequest;
+    updateChartHeader();
+    const container = $("chartContainer");
+    if (!state.chart && !createChart()) return;
+    try {
+      const url = `${CONFIG.API}/v5/market/kline?category=spot&symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${CONFIG.CANDLE_LIMIT}`;
+      const payload = await fetchJSON(url, {}, 12000);
+      if (requestId !== state.chartRequest) return;
+      if (payload.retCode !== 0 || !Array.isArray(payload.result?.list)) throw new Error("Kline response invalid");
+      const rows = payload.result.list.slice().reverse();
+      const candles = rows.map(row => ({
+        time: Math.floor(Number(row[0]) / 1000),
+        open:Number(row[1]), high:Number(row[2]), low:Number(row[3]), close:Number(row[4])
+      })).filter(c => Number.isFinite(c.time) && [c.open,c.high,c.low,c.close].every(Number.isFinite));
+      if (!candles.length) throw new Error("No candles");
+      // The latest interval may still be forming; omit it from indicator calculations.
+      state.candles = candles.length > 1 ? candles.slice(0,-1) : candles;
+      state.candleSeries.setData(candles);
+      state.chart.timeScale().fitContent();
+      state.lastAnalysis = analyze(state.candles);
+      renderAnalysis();
+      if (container) container.dataset.loaded = "true";
+    } catch (error) {
+      if (requestId !== state.chartRequest) return;
+      console.warn("NEXORA chart:", error.message);
+      if (!state.candles.length && container) container.innerHTML = `<div class="chart-placeholder">${t("noData")}</div>`;
+      state.lastAnalysis = null;
+      renderAnalysis();
+    }
   }
 
-  document.querySelectorAll("[data-interval]").forEach(button => {
-    button.addEventListener("click", () => {
-      selectInterval(button.dataset.interval);
+  async function loadNews() {
+    const target = $("newsGrid");
+    if (!target) return;
+    try {
+      const payload = await fetchJSON(CONFIG.NEWS_API, {}, 14000);
+      const items = Array.isArray(payload.data) ? payload.data : [];
+      if (!items.length) {
+        target.innerHTML = `<div class="empty-state">${t("noNews")}</div>`;
+        return;
+      }
+      target.innerHTML = items.slice(0,8).map(item => {
+        const title = escapeHTML(item.title || "");
+        const link = safeURL(item.link);
+        const source = escapeHTML(item.source || "News");
+        const date = item.pubDate ? new Date(item.pubDate).toLocaleDateString(state.language === "ar" ? "ar-PS" : "en-US") : "";
+        return `<article class="news-item"><a href="${link}" target="_blank" rel="noopener noreferrer">${title}</a><div class="news-meta"><span class="news-source">${source}</span><span>${date}</span></div></article>`;
+      }).join("");
+    } catch (error) {
+      console.warn("NEXORA news:", error.message);
+      target.innerHTML = `<div class="empty-state">${t("newsError")}</div>`;
+    }
+  }
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  }
+  function safeURL(value) {
+    try {
+      const url = new URL(value);
+      return ["https:","http:"].includes(url.protocol) ? escapeHTML(url.href) : "#";
+    } catch (_) { return "#"; }
+  }
+
+  async function refreshPlatform() {
+    try {
+      await loadTickers();
+    } catch (error) {
+      console.warn("NEXORA market:", error.message);
+      setStatus("offline", t("disconnected"));
+    }
+    // Refresh chart only when a user changes its market/timeframe or explicitly requests it.
+  }
+
+  function initializeControls() {
+    $("languageToggle")?.addEventListener("click", () => {
+      state.language = state.language === "ar" ? "en" : "ar";
+      try { localStorage.setItem("nexora-language", state.language); } catch (_) {}
+      applyLanguage();
     });
-  });
+    $("refreshBtn")?.addEventListener("click", () => { refreshPlatform(); loadChart(); loadNews(); });
+    $("chartRefresh")?.addEventListener("click", loadChart);
+    $("assetSelect")?.addEventListener("change", loadChart);
+    $("timeframeSelect")?.addEventListener("change", loadChart);
+    document.querySelectorAll(".nav-link").forEach(link => link.addEventListener("click", () => {
+      document.querySelectorAll(".nav-link").forEach(item => item.classList.remove("active"));
+      link.classList.add("active");
+    }));
+  }
 
-  document.querySelectorAll("[data-symbol]").forEach(button => {
-    button.addEventListener("click", () => {
-      selectAsset(button.dataset.symbol);
-    });
-  });
-}
-
-/* =====================================================
-   INITIALIZATION
-===================================================== */
-
-async function initializeNEXORA() {
-  try {
+  async function initialize() {
     applyLanguage();
     initializeControls();
-
-    await Promise.allSettled([
-      refreshPlatform(),
-      loadNews(),
-      loadNexora()
-    ]);
-
-    setInterval(refreshPlatform, CONFIG.REFRESH_INTERVAL);
-    setInterval(loadNews, CONFIG.NEWS_REFRESH_INTERVAL);
-    setInterval(loadNexora, CONFIG.NEWS_REFRESH_INTERVAL);
-
-  } catch (error) {
-    console.error("NEXORA initialization:", error);
+    await Promise.allSettled([refreshPlatform(), loadChart(), loadNews()]);
+    state.timer = setInterval(refreshPlatform, CONFIG.REFRESH_INTERVAL);
+    state.newsTimer = setInterval(loadNews, CONFIG.NEWS_REFRESH_INTERVAL);
   }
-}
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initializeNEXORA);
-} else {
-  initializeNEXORA();
-}
+  document.addEventListener("DOMContentLoaded", initialize, {once:true});
+})();
