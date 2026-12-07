@@ -1,780 +1,385 @@
 
-"use strict";
+'use strict';
 
-/* =========================================================
-   NEXORA TECHNOLOGIES
-   Private Global Market Intelligence Platform
-   Owner: Ameen Sleem
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 
-   Server:
-   - Private authentication
-   - Static file delivery
-   - Investing.com RSS integration
-   - News caching
-   - Health endpoint
-   - No automated trading
-   - No withdrawals
-========================================================= */
+const PORT = Number(process.env.PORT || 3000);
+const APP_USERNAME = process.env.APP_USERNAME;
+const APP_PASSWORD = process.env.APP_PASSWORD;
+const ROOT = __dirname;
+const NEWS_CACHE_MS = 5 * 60 * 1000;
+const MAX_BODY_BYTES = 1024 * 1024;
 
-const http = require("http");
-const fs = require("fs");
-const path = require("path");
-const crypto = require("crypto");
-
-const CONFIG = {
-  PORT: Number(process.env.PORT) || 3000,
-
-  ROOT: __dirname,
-
-  USERNAME: process.env.APP_USERNAME || "",
-  PASSWORD: process.env.APP_PASSWORD || "",
-
-  // Add an official RSS feed URL supplied by Investing.com.
-  INVESTING_RSS_URL:
-    process.env.INVESTING_RSS_URL || "",
-
-  NEWS_CACHE_MS: 5 * 60 * 1000,
-  NEWS_TIMEOUT_MS: 12000,
-
-  MAX_NEWS_ITEMS: 40,
-  MAX_RSS_BYTES: 2 * 1024 * 1024
-};
-
-/* =========================================================
-   MIME TYPES
-========================================================= */
-
-const MIME_TYPES = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".webp": "image/webp",
-  ".ico": "image/x-icon",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-  ".txt": "text/plain; charset=utf-8"
-};
-
-/* =========================================================
-   STATE
-========================================================= */
-
-let newsCache = {
-  data: [],
-  updatedAt: 0,
-  error: null
-};
-
-let newsLoading = null;
-
-/* =========================================================
-   SECURITY CONFIGURATION
-========================================================= */
-
-if (!CONFIG.USERNAME || !CONFIG.PASSWORD) {
-  console.error(
-    "[NEXORA] Missing APP_USERNAME or APP_PASSWORD."
-  );
-
+if (!APP_USERNAME || !APP_PASSWORD) {
+  console.error('Startup blocked: set APP_USERNAME and APP_PASSWORD environment variables.');
+  process.exit(1);
+}
+if (APP_PASSWORD.length < 12) {
+  console.error('Startup blocked: APP_PASSWORD must be at least 12 characters.');
   process.exit(1);
 }
 
-if (CONFIG.PASSWORD.length < 12) {
-  console.error(
-    "[NEXORA] APP_PASSWORD must contain at least 12 characters."
-  );
+let newsCache = { at: 0, data: [] };
+const authAttempts = new Map();
 
-  process.exit(1);
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml'
+};
+
+function secureEqual(a, b) {
+  const aa = Buffer.from(String(a));
+  const bb = Buffer.from(String(b));
+  return aa.length === bb.length && crypto.timingSafeEqual(aa, bb);
 }
 
-/* =========================================================
-   RESPONSE HELPERS
-========================================================= */
-
-function sendJSON(res, statusCode, payload) {
-  const body = JSON.stringify(payload);
-
-  res.writeHead(statusCode, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Content-Length": Buffer.byteLength(body),
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff"
+function send(res, status, body, type = 'application/json; charset=utf-8', extra = {}) {
+  res.writeHead(status, {
+    'Content-Type': type,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+    'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': "default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.bybit.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    ...extra
   });
-
   res.end(body);
 }
 
-function sendText(res, statusCode, message) {
-  res.writeHead(statusCode, {
-    "Content-Type": "text/plain; charset=utf-8",
-    "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff"
-  });
-
-  res.end(message);
+function json(res, status, value) {
+  send(res, status, JSON.stringify(value), 'application/json; charset=utf-8');
 }
 
-/* =========================================================
-   AUTHENTICATION
-========================================================= */
+function isAuthorized(req, res) {
+  const ip = req.socket.remoteAddress || 'unknown';
+  const record = authAttempts.get(ip) || { count: 0, until: 0 };
+  const now = Date.now();
 
-function safeCompare(a, b) {
-  const first = Buffer.from(String(a));
-  const second = Buffer.from(String(b));
-
-  if (first.length !== second.length) {
+  if (record.until > now && record.count >= 12) {
+    json(res, 429, {
+      success: false,
+      error: 'Too many authentication attempts. Try again later.'
+    });
     return false;
   }
 
-  return crypto.timingSafeEqual(first, second);
-}
+  const header = req.headers.authorization || '';
+  let username = '';
+  let password = '';
 
-function authenticate(req, res) {
-  const authorization = req.headers.authorization || "";
+  if (header.startsWith('Basic ')) {
+    try {
+      const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
+      const split = decoded.indexOf(':');
 
-  if (!authorization.startsWith("Basic ")) {
-    requestAuthentication(res);
-    return false;
+      if (split >= 0) {
+        username = decoded.slice(0, split);
+        password = decoded.slice(split + 1);
+      }
+    } catch (_) {}
   }
-
-  let decoded;
-
-  try {
-    decoded = Buffer.from(
-      authorization.slice(6),
-      "base64"
-    ).toString("utf8");
-  } catch {
-    requestAuthentication(res);
-    return false;
-  }
-
-  const separator = decoded.indexOf(":");
-
-  if (separator < 0) {
-    requestAuthentication(res);
-    return false;
-  }
-
-  const username = decoded.slice(0, separator);
-  const password = decoded.slice(separator + 1);
 
   const valid =
-    safeCompare(username, CONFIG.USERNAME) &&
-    safeCompare(password, CONFIG.PASSWORD);
+    secureEqual(username, APP_USERNAME) &&
+    secureEqual(password, APP_PASSWORD);
 
   if (!valid) {
-    requestAuthentication(res);
+    const next = record.until > now
+      ? record
+      : { count: 0, until: now + 10 * 60 * 1000 };
+
+    next.count += 1;
+    authAttempts.set(ip, next);
+
+    send(res, 401, 'Authentication required', 'text/plain; charset=utf-8', {
+      'WWW-Authenticate': 'Basic realm="NEXORA Private Platform", charset="UTF-8"'
+    });
+
     return false;
   }
 
+  authAttempts.delete(ip);
   return true;
 }
 
-function requestAuthentication(res) {
-  res.writeHead(401, {
-    "WWW-Authenticate": 'Basic realm="NEXORA Private Platform"',
-    "Content-Type": "text/plain; charset=utf-8",
-    "Cache-Control": "no-store"
-  });
-
-  res.end("Authentication required.");
-}
-
-/* =========================================================
-   INPUT AND XML UTILITIES
-========================================================= */
-
-function decodeXML(value) {
-  return String(value || "")
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, code) =>
-      String.fromCodePoint(Number(code))
-    )
-    .replace(/&#x([0-9a-f]+);/gi, (_, code) =>
-      String.fromCodePoint(parseInt(code, 16))
-    )
-    .replace(/<[^>]*>/g, "")
-    .replace(/\s+/g, " ")
+function stripCDATA(value) {
+  return String(value || '')
+    .replace(/^<!\[CDATA\[|\]\]>$/g, '')
     .trim();
 }
 
-function getXMLTag(block, tagName) {
-  const escaped = tagName.replace(
-    /[.*+?^${}()|[\]\\]/g,
-    "\\$&"
+function decodeXML(value) {
+  return stripCDATA(value)
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'");
+}
+
+function tagValue(block, tag) {
+  const match = block.match(
+    new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, 'i')
   );
 
-  const expression = new RegExp(
-    `<${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${escaped}\\s*>`,
-    "i"
+  return match
+    ? decodeXML(match[1].replace(/<[^>]+>/g, ''))
+    : '';
+}
+
+function parseFeed(xml, source) {
+  const blocks = [
+    ...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)
+  ];
+
+  return blocks.map(match => {
+    const block = match[2];
+    const title = tagValue(block, 'title');
+
+    let link = tagValue(block, 'link');
+
+    if (!link) {
+      const href = block.match(/<link[^>]+href=["']([^"']+)["']/i);
+      if (href) link = href[1];
+    }
+
+    const pubDate =
+      tagValue(block, 'pubDate') ||
+      tagValue(block, 'published') ||
+      tagValue(block, 'updated');
+
+    return { title, link, pubDate, source };
+  }).filter(item =>
+    item.title && /^https?:\/\//i.test(item.link)
   );
-
-  const match = block.match(expression);
-
-  return match ? decodeXML(match[1]) : "";
 }
 
-function getXMLLink(block) {
-  const atomLink = block.match(
-    /<link\b[^>]*href=["']([^"']+)["'][^>]*\/?>/i
-  );
-
-  if (atomLink) {
-    return decodeXML(atomLink[1]);
-  }
-
-  return getXMLTag(block, "link");
-}
-
-function safeExternalURL(value) {
-  try {
-    const url = new URL(value);
-
-    if (
-      url.protocol !== "https:" &&
-      url.protocol !== "http:"
-    ) {
-      return "";
-    }
-
-    return url.toString();
-
-  } catch {
-    return "";
-  }
-}
-
-/* =========================================================
-   NEWS CATEGORY DETECTION
-========================================================= */
-
-function classifyNews(title, description) {
-  const text = `${title} ${description}`.toLowerCase();
-
-  const keywords = {
-    crypto: [
-      "bitcoin",
-      "ethereum",
-      "crypto",
-      "cryptocurrency",
-      "blockchain",
-      "btc",
-      "eth",
-      "binance",
-      "cryptocurrencies"
-    ],
-
-    forex: [
-      "forex",
-      "currency",
-      "currencies",
-      "exchange rate",
-      "dollar",
-      "euro",
-      "yen",
-      "pound sterling"
-    ],
-
-    commodities: [
-      "gold",
-      "silver",
-      "oil",
-      "crude",
-      "commodities",
-      "natural gas",
-      "copper",
-      "platinum"
-    ],
-
-    stocks: [
-      "stock",
-      "stocks",
-      "shares",
-      "nasdaq",
-      "s&p 500",
-      "dow jones",
-      "equities",
-      "earnings",
-      "wall street"
-    ]
-  };
-
-  for (const [category, terms] of Object.entries(keywords)) {
-    if (terms.some(term => text.includes(term))) {
-      return category;
-    }
-  }
-
-  return "economy";
-}
-
-/* =========================================================
-   INVESTING.COM RSS CONFIGURATION
-========================================================= */
-
-function getInvestingFeedURL() {
-  if (!CONFIG.INVESTING_RSS_URL) {
-    return null;
-  }
-
-  try {
-    const url = new URL(CONFIG.INVESTING_RSS_URL);
-
-    const hostname = url.hostname.toLowerCase();
-
-    const isInvestingDomain =
-      hostname === "investing.com" ||
-      hostname.endsWith(".investing.com");
-
-    if (
-      url.protocol !== "https:" ||
-      !isInvestingDomain
-    ) {
-      throw new Error(
-        "RSS URL must use HTTPS and an Investing.com domain."
-      );
-    }
-
-    return url.toString();
-
-  } catch (error) {
-    throw new Error(
-      `Invalid Investing RSS configuration: ${error.message}`
-    );
-  }
-}
-
-/* =========================================================
-   RSS FETCH
-========================================================= */
-
-async function fetchRSS() {
-  const feedURL = getInvestingFeedURL();
-
-  if (!feedURL) {
-    throw new Error(
-      "Investing.com RSS feed URL has not been configured."
-    );
-  }
-
+async function fetchFeed(url, source) {
   const controller = new AbortController();
-
-  const timeout = setTimeout(
-    () => controller.abort(),
-    CONFIG.NEWS_TIMEOUT_MS
-  );
+  const timer = setTimeout(() => controller.abort(), 7000);
 
   try {
-    const response = await fetch(feedURL, {
-      method: "GET",
-      redirect: "error",
+    const response = await fetch(url, {
       signal: controller.signal,
       headers: {
-        "Accept": "application/rss+xml, application/xml, text/xml",
-        "User-Agent": "NEXORA-Private-Platform/1.0"
+        'User-Agent': 'NEXORA-Private-Platform/1.0',
+        'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml'
       }
     });
 
     if (!response.ok) {
-      throw new Error(
-        `Investing RSS returned HTTP ${response.status}`
-      );
+      throw new Error(`${source} returned ${response.status}`);
     }
 
-    const contentLength = Number(
-      response.headers.get("content-length") || 0
-    );
+    const xml = await response.text();
 
-    if (
-      contentLength > CONFIG.MAX_RSS_BYTES
-    ) {
-      throw new Error("RSS response exceeds size limit.");
+    if (xml.length > 2_000_000) {
+      throw new Error(`${source} feed too large`);
     }
 
-    const reader = response.body.getReader();
-
-    const chunks = [];
-    let totalBytes = 0;
-
-    while (true) {
-      const { done, value } = await reader.read();
-
-      if (done) break;
-
-      totalBytes += value.byteLength;
-
-      if (totalBytes > CONFIG.MAX_RSS_BYTES) {
-        await reader.cancel();
-        throw new Error("RSS response exceeds size limit.");
-      }
-
-      chunks.push(value);
-    }
-
-    const combined = new Uint8Array(totalBytes);
-
-    let offset = 0;
-
-    for (const chunk of chunks) {
-      combined.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-
-    return new TextDecoder("utf-8").decode(combined);
-
+    return parseFeed(xml, source);
   } finally {
-    clearTimeout(timeout);
+    clearTimeout(timer);
   }
 }
-
-/* =========================================================
-   RSS PARSER
-========================================================= */
-
-function parseRSS(xml) {
-  if (
-    typeof xml !== "string" ||
-    !xml.trim()
-  ) {
-    throw new Error("Empty RSS response.");
-  }
-
-  const items = [];
-
-  const rssBlocks = xml.match(
-    /<item(?:\s[^>]*)?>[\s\S]*?<\/item\s*>/gi
-  ) || [];
-
-  const atomBlocks = xml.match(
-    /<entry(?:\s[^>]*)?>[\s\S]*?<\/entry\s*>/gi
-  ) || [];
-
-  const blocks = rssBlocks.length
-    ? rssBlocks
-    : atomBlocks;
-
-  for (const block of blocks.slice(0, CONFIG.MAX_NEWS_ITEMS)) {
-    const title = getXMLTag(block, "title");
-
-    const description =
-      getXMLTag(block, "description") ||
-      getXMLTag(block, "summary") ||
-      getXMLTag(block, "content");
-
-    const link = safeExternalURL(getXMLLink(block));
-
-    const publishedAt =
-      getXMLTag(block, "pubDate") ||
-      getXMLTag(block, "published") ||
-      getXMLTag(block, "updated");
-
-    if (!title || !link) continue;
-
-    const category = classifyNews(
-      title,
-      description
-    );
-
-    items.push({
-      title,
-      url: link,
-      description: description.slice(0, 500),
-      publishedAt,
-      category,
-      source: "Investing.com"
-    });
-  }
-
-  return items;
-}
-
-/* =========================================================
-   NEWS CACHE
-========================================================= */
 
 async function getNews() {
-  const now = Date.now();
-
-  const cacheIsValid =
-    newsCache.updatedAt > 0 &&
-    now - newsCache.updatedAt < CONFIG.NEWS_CACHE_MS;
-
-  if (cacheIsValid) {
+  if (
+    Date.now() - newsCache.at < NEWS_CACHE_MS &&
+    newsCache.data.length
+  ) {
     return newsCache.data;
   }
 
-  if (newsLoading) {
-    return newsLoading;
+  const feeds = [
+    ['https://www.coindesk.com/arc/outboundfeeds/rss/', 'CoinDesk'],
+    ['https://cointelegraph.com/rss', 'Cointelegraph'],
+    ['https://www.theblock.co/rss.xml', 'The Block']
+  ];
+
+  const results = await Promise.allSettled(
+    feeds.map(([url, name]) => fetchFeed(url, name))
+  );
+
+  const data = results.flatMap(result =>
+    result.status === 'fulfilled' ? result.value : []
+  );
+
+  data.sort((a, b) =>
+    new Date(b.pubDate || 0) - new Date(a.pubDate || 0)
+  );
+
+  if (data.length) {
+    newsCache = {
+      at: Date.now(),
+      data: data.slice(0, 30)
+    };
   }
 
-  newsLoading = (async () => {
-    try {
-      const xml = await fetchRSS();
-      const data = parseRSS(xml);
-
-      newsCache = {
-        data,
-        updatedAt: Date.now(),
-        error: null
-      };
-
-      console.log(
-        `[NEXORA] News updated: ${data.length} items`
-      );
-
-      return data;
-
-    } catch (error) {
-      newsCache.error = error.message;
-
-      console.error(
-        "[NEXORA] News provider error:",
-        error.message
-      );
-
-      if (newsCache.data.length > 0) {
-        return newsCache.data;
-      }
-
-      throw error;
-
-    } finally {
-      newsLoading = null;
-    }
-  })();
-
-  return newsLoading;
+  return newsCache.data;
 }
-
-/* =========================================================
-   NEWS API
-========================================================= */
-
-async function handleNews(req, res) {
-  if (req.method !== "GET") {
-    res.setHeader("Allow", "GET");
-    return sendJSON(res, 405, {
-      status: "error",
-      message: "Method not allowed."
-    });
-  }
-
-  try {
-    const data = await getNews();
-
-    return sendJSON(res, 200, {
-      status: "ok",
-      provider: "Investing.com",
-      updatedAt: newsCache.updatedAt,
-      cached: Date.now() - newsCache.updatedAt <
-        CONFIG.NEWS_CACHE_MS,
-      data
-    });
-
-  } catch (error) {
-    return sendJSON(res, 503, {
-      status: "unavailable",
-      provider: "Investing.com",
-      message: error.message,
-      data: []
-    });
-  }
-}
-
-/* =========================================================
-   HEALTH API
-========================================================= */
-
-function handleHealth(res) {
-  return sendJSON(res, 200, {
-    status: "ok",
-    platform: "NEXORA TECHNOLOGIES",
-    edition: "Private",
-    owner: "Ameen Sleem",
-    marketProvider: "Bybit Public Spot",
-    newsProvider: "Investing.com RSS",
-    newsConfigured: Boolean(CONFIG.INVESTING_RSS_URL),
-    timestamp: new Date().toISOString()
-  });
-}
-
-/* =========================================================
-   STATIC FILE SERVER
-========================================================= */
 
 function serveStatic(req, res, pathname) {
   const routes = {
-    "/": "index.html",
-    "/index.html": "index.html",
-    "/style.css": "style.css",
-    "/app.js": "app.js"
+    '/': 'index.html',
+    '/index.html': 'index.html',
+    '/style.css': 'style.css',
+    '/app.js': 'app.js'
   };
 
-  const relativePath =
-    routes[pathname] ||
-    pathname.replace(/^\/+/, "");
+  const filename = routes[pathname];
 
-  const filePath = path.resolve(
-    CONFIG.ROOT,
-    relativePath
-  );
-
-  const rootPath = path.resolve(CONFIG.ROOT);
-
-  if (
-    filePath !== rootPath &&
-    !filePath.startsWith(rootPath + path.sep)
-  ) {
-    return sendText(res, 403, "Forbidden");
+  if (!filename) {
+    return json(res, 404, {
+      success: false,
+      error: 'Not found'
+    });
   }
 
-  fs.stat(filePath, (statError, stats) => {
-    if (
-      statError ||
-      !stats.isFile()
-    ) {
-      return sendText(res, 404, "Not Found");
+  const fullPath = path.join(ROOT, filename);
+
+  fs.readFile(fullPath, (error, content) => {
+    if (error) {
+      return json(res, 500, {
+        success: false,
+        error: 'Unable to read application file'
+      });
     }
 
-    const extension = path.extname(filePath).toLowerCase();
-
-    const contentType =
-      MIME_TYPES[extension] ||
-      "application/octet-stream";
-
-    res.writeHead(200, {
-      "Content-Type": contentType,
-      "Content-Length": stats.size,
-      "Cache-Control":
-        extension === ".html"
-          ? "no-store"
-          : "public, max-age=300",
-      "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "strict-origin-when-cross-origin",
-      "X-Frame-Options": "SAMEORIGIN"
-    });
-
-    if (req.method === "HEAD") {
-      return res.end();
-    }
-
-    const stream = fs.createReadStream(filePath);
-
-    stream.on("error", error => {
-      console.error("[NEXORA] File stream error:", error);
-      if (!res.headersSent) {
-        sendText(res, 500, "Internal Server Error");
-      } else {
-        res.destroy();
+    send(
+      res,
+      200,
+      content,
+      MIME[path.extname(fullPath)] || 'application/octet-stream',
+      {
+        'Cache-Control': filename.endsWith('.html')
+          ? 'no-store'
+          : 'public, max-age=300'
       }
-    });
-
-    stream.pipe(res);
+    );
   });
 }
 
-/* =========================================================
-   MAIN SERVER
-========================================================= */
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    let size = 0;
+
+    req.on('data', chunk => {
+      size += chunk.length;
+
+      if (size > MAX_BODY_BYTES) {
+        reject(new Error('Request body too large'));
+        req.destroy();
+        return;
+      }
+
+      body += chunk.toString('utf8');
+    });
+
+    req.on('end', () => resolve(body));
+    req.on('error', reject);
+  });
+}
 
 const server = http.createServer(async (req, res) => {
-  let parsedURL;
-
-  try {
-    parsedURL = new URL(
-      req.url,
-      `http://${req.headers.host || "localhost"}`
-    );
-  } catch {
-    return sendText(res, 400, "Bad Request");
-  }
-
-  const pathname = decodeURIComponent(
-    parsedURL.pathname
+  const url = new URL(
+    req.url,
+    `http://${req.headers.host || 'localhost'}`
   );
 
+  // Frontend assets are public so the protected homepage can load them.
   if (
-    req.method !== "GET" &&
-    req.method !== "HEAD"
+    req.method === 'GET' &&
+    ['/style.css', '/app.js'].includes(url.pathname)
   ) {
-    res.setHeader("Allow", "GET, HEAD");
-    return sendText(res, 405, "Method Not Allowed");
+    return serveStatic(req, res, url.pathname);
   }
 
-  if (!authenticate(req, res)) {
-    return;
-  }
+  // Protect homepage and private API routes.
+  if (!isAuthorized(req, res)) return;
 
-  if (pathname === "/api/health") {
-    return handleHealth(res);
-  }
-
-  if (pathname === "/api/news") {
-    if (req.method === "HEAD") {
-      res.writeHead(200, {
-        "Content-Type": "application/json",
-        "Cache-Control": "no-store"
-      });
-      return res.end();
-    }
-
-    return handleNews(req, res);
-  }
-
-  if (pathname === "/api/nexora") {
-    return sendJSON(res, 200, {
-      status: "ok",
-      platform: "NEXORA TECHNOLOGIES",
-      owner: "Ameen Sleem",
-      version: "1.0.0",
-      edition: "Private"
+  if (req.method === 'GET' && url.pathname === '/api/health') {
+    return json(res, 200, {
+      success: true,
+      platform: 'NEXORA Technologies',
+      mode: 'private',
+      marketData: 'Bybit Spot public API',
+      automatedTrading: false,
+      withdrawals: false
     });
   }
 
-  return serveStatic(req, res, pathname);
+  if (req.method === 'GET' && url.pathname === '/api/news') {
+    try {
+      const data = await getNews();
+
+      return json(res, 200, {
+        success: true,
+        data,
+        cachedAt: newsCache.at || null
+      });
+    } catch (error) {
+      return json(res, 502, {
+        success: false,
+        error: 'News feeds are temporarily unavailable',
+        data: newsCache.data
+      });
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/translate') {
+    try {
+      const raw = await readBody(req);
+      const input = JSON.parse(raw || '{}');
+
+      if (
+        !Array.isArray(input.texts) ||
+        !['ar', 'en'].includes(input.from) ||
+        !['ar', 'en'].includes(input.to)
+      ) {
+        return json(res, 400, {
+          success: false,
+          error: 'Invalid translation request'
+        });
+      }
+
+      return json(res, 501, {
+        success: false,
+        error: 'Dynamic translation is not enabled in this private build'
+      });
+    } catch (_) {
+      return json(res, 400, {
+        success: false,
+        error: 'Invalid request body'
+      });
+    }
+  }
+
+  if (
+    req.method === 'GET' &&
+    (url.pathname === '/' || url.pathname === '/index.html')
+  ) {
+    return serveStatic(req, res, url.pathname);
+  }
+
+  return json(res, 405, {
+    success: false,
+    error: 'Method not allowed'
+  });
 });
 
-/* =========================================================
-   SERVER START
-========================================================= */
-
-server.listen(CONFIG.PORT, "0.0.0.0", () => {
-  console.log("----------------------------------------");
-  console.log(" NEXORA TECHNOLOGIES");
-  console.log(" Private Intelligence Platform");
-  console.log("----------------------------------------");
-  console.log(` Server running on port ${CONFIG.PORT}`);
-  console.log(" Owner: Ameen Sleem");
-  console.log(" Market: Bybit Public Spot");
-  console.log(" News: Investing.com RSS");
-  console.log(
-    ` RSS configured: ${Boolean(CONFIG.INVESTING_RSS_URL)}`
-  );
-  console.log("----------------------------------------");
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`NEXORA private platform listening on port ${PORT}`);
 });
 
-server.on("error", error => {
-  console.error("[NEXORA] Server error:", error);
-  process.exit(1);
-});
-
-process.on("SIGTERM", () => {
-  console.log("[NEXORA] Shutting down...");
-  server.close(() => process.exit(0));
-});
-
-process.on("SIGINT", () => {
-  console.log("[NEXORA] Shutting down...");
-  server.close(() => process.exit(0));
+server.on('error', error => {
+  console.error('Server error:', error.message);
+  process.exitCode = 1;
 });
